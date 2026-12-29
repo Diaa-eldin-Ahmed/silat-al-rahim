@@ -1294,17 +1294,151 @@
   color: var(--ink-muted);
 }
 
-/* Option B: Compact Spotlight Card + Grouped Today Card */
+/* Option B: Compact Swipeable Spotlight Card Stack + Grouped Today Card */
+.spotlight-stack {
+  position: relative;
+  padding-block-end: 8px;
+}
+
+.spotlight-stack-peek {
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 3px;
+  height: 26px;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  pointer-events: none;
+}
+
+.spotlight-stack-peek--back {
+  inset-inline: 10px;
+  inset-block-end: 3px;
+  z-index: 1;
+}
+
+.spotlight-stack-peek--deep {
+  inset-inline: 22px;
+  inset-block-end: -2px;
+  opacity: 0.65;
+  z-index: 0;
+}
+
 .spotlight-card {
+  position: relative;
+  z-index: 2;
   background-color: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 14px 16px;
+  padding: 13px 15px 11px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 10px;
+  touch-action: pan-y;
+  user-select: none;
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, background-color 220ms ease;
+}
+
+.spotlight-counter {
+  background-color: var(--surface);
+  color: var(--primary);
+  padding-inline: 6px;
+  padding-block: 1px;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 700;
+  margin-inline-start: 2px;
+}
+
+.spotlight-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-start: 6px;
+  border-block-start: 1px dashed var(--border);
+}
+
+.pager-arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-subtle);
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.pager-arrow:active {
+  transform: scale(0.88);
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.pager-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.pager-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pager-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-strong);
+  transition: width 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease;
+}
+
+.pager-dot.active {
+  width: 20px;
+  background-color: var(--primary);
+}
+
+.pager-hint {
+  font-size: 0.66rem;
+  color: var(--ink-soft);
+  letter-spacing: 0.01em;
+}
+
+.swipe-in-next {
+  animation: swipe-from-left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.swipe-in-prev {
+  animation: swipe-from-right 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes swipe-from-left {
+  from {
+    opacity: 0.45;
+    transform: translateX(-22px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes swipe-from-right {
+  from {
+    opacity: 0.45;
+    transform: translateX(22px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 .spotlight-top-row {
