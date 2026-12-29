@@ -34,6 +34,7 @@ import { ContactSheet } from './ui/components/ContactSheet';
 import { RelativeSheet } from './ui/components/RelativeSheet';
 import { SettingsSheet } from './ui/components/SettingsSheet';
 import { TemplatesSheet } from './ui/components/TemplatesSheet';
+import { syncSystemBars } from './native/systemBars';
 
 type Tab = 'today' | 'family' | 'occasions';
 
@@ -53,6 +54,7 @@ function applyTheme(theme: AppSettings['theme']) {
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
   const meta = document.getElementById('meta-theme-color');
   if (meta) meta.setAttribute('content', isDark ? '#0B1117' : '#F3F7F6');
+  syncSystemBars(isDark);
   try {
     localStorage.setItem('silat-theme', theme);
   } catch {

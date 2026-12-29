@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import {
-  Check,
-  MessageCircle,
-  Lightbulb,
-  Sparkles,
-  Plus,
-  Moon,
-  ChevronRight,
-  ChevronLeft
-} from 'lucide-preact';
+import { Check, MessageCircle, Lightbulb, Sparkles, Plus, Moon } from 'lucide-preact';
 import { CIRCLE_MAP, type Channel, type Relative } from '../../domain/types';
 import { formatRelativeTimeAr, type TodayQueueResult } from '../../domain/queue';
 import type { HijriDateInfo } from '../../domain/hijri';
@@ -97,15 +88,12 @@ export function TodayView({
     }
 
     if (axisLocked.current === 'x') {
-      // Soft resistance clamping
-      const limited = Math.max(-110, Math.min(110, dx * 0.78));
-      setDragX(limited);
+      setDragX(Math.max(-105, Math.min(105, dx * 0.78)));
     }
   };
 
   const onTouchEnd = () => {
     if (axisLocked.current === 'x' && Math.abs(dragX) > 40 && total > 1) {
-      // Both left and right swipes advance smoothly in RTL feel
       if (dragX < 0) {
         goToIndex(safeIdx + 1, 'next');
       } else {
@@ -187,19 +175,16 @@ export function TodayView({
         </div>
       ) : (
         <>
-          {/* Option B + Swipeable Card Stack */}
+          {/* Clean Impeccable v8 Spotlight Stack (Zero pill soup!) */}
           <div class="spotlight-stack motion-stagger" style={{ '--stagger': 1 } as Record<string, number>}>
             {total > 1 && <div class="spotlight-stack-peek spotlight-stack-peek--back" aria-hidden="true" />}
-            {total > 2 && <div class="spotlight-stack-peek spotlight-stack-peek--deep" aria-hidden="true" />}
 
             {(() => {
               const { relative, warmth } = spotlight;
               const av = getArabicAvatar(relative.name);
               const isDone = completingId === relative.id;
-              const subText =
-                warmth.elapsedDays === null
-                  ? CIRCLE_MAP[relative.circle].label
-                  : formatRelativeTimeAr(warmth.elapsedDays);
+              const statusText = warmth.tier === 'first' ? 'أول اطمئنان' : formatRelativeTimeAr(warmth.elapsedDays);
+              const metaLine = `${CIRCLE_MAP[relative.circle].label} • ${statusText}`;
 
               const cardStyle: Record<string, string | number> = isDragging
                 ? { transform: `translateX(${dragX}px) rotate(${dragX * 0.03}deg)`, transition: 'none' }
@@ -208,7 +193,7 @@ export function TodayView({
               return (
                 <article
                   key={relative.id}
-                  class={`spotlight-card spotlight-card--swipeable ${isDone ? 'is-completing' : ''} ${
+                  class={`spotlight-card spotlight-card--v8 ${isDone ? 'is-completing' : ''} ${
                     swipeDir === 'next' ? 'swipe-in-next' : swipeDir === 'prev' ? 'swipe-in-prev' : ''
                   }`}
                   style={cardStyle}
@@ -218,18 +203,15 @@ export function TodayView({
                   onTouchCancel={onTouchEnd}
                 >
                   <div class="spotlight-top-row">
-                    <span class="spotlight-badge">
+                    <span class="spotlight-label-plain">
                       <span class="spotlight-pulse" aria-hidden="true" />
                       <span>بطاقة اليوم</span>
-                      {total > 1 && (
-                        <span class="spotlight-counter tabular">
-                          {safeIdx + 1}/{total}
-                        </span>
-                      )}
                     </span>
-                    <span class="warmth-pill" data-tier={warmth.tier}>
-                      {warmth.label}
-                    </span>
+                    {total > 1 && (
+                      <span class="spotlight-count-plain tabular">
+                        {safeIdx + 1} / {total}
+                      </span>
+                    )}
                   </div>
 
                   <div class="spotlight-main">
@@ -238,7 +220,7 @@ export function TodayView({
                     </div>
                     <div class="spotlight-identity">
                       <h2 class="spotlight-name">{relative.name}</h2>
-                      <span class="spotlight-meta tabular">{subText}</span>
+                      <span class="spotlight-meta tabular">{metaLine}</span>
                       <div class="warmth-track warmth-track--slim" aria-hidden="true">
                         {[1, 2, 3, 4].map((seg) => (
                           <span
@@ -276,55 +258,35 @@ export function TodayView({
                       <span>{relative.pinnedNote}</span>
                     </div>
                   )}
-
-                  {total > 1 && (
-                    <div class="spotlight-pager">
-                      <button
-                        type="button"
-                        class="pager-arrow"
-                        onClick={() => goToIndex(safeIdx - 1, 'prev')}
-                        aria-label="الشخص السابق"
-                      >
-                        <ChevronRight size={15} strokeWidth={2.2} />
-                      </button>
-                      <div class="pager-center">
-                        <div class="pager-dots" role="tablist" aria-label="التبديل بين أشخاص اليوم">
-                          {queue.items.map((item, i) => (
-                            <button
-                              key={item.relative.id}
-                              type="button"
-                              role="tab"
-                              aria-selected={i === safeIdx}
-                              aria-label={item.relative.name}
-                              class={`pager-dot ${i === safeIdx ? 'active' : ''}`}
-                              onClick={() => goToIndex(i, i > safeIdx ? 'next' : 'prev')}
-                            />
-                          ))}
-                        </div>
-                        <span class="pager-hint">اسحب للتبديل</span>
-                      </div>
-                      <button
-                        type="button"
-                        class="pager-arrow"
-                        onClick={() => goToIndex(safeIdx + 1, 'next')}
-                        aria-label="الشخص التالي"
-                      >
-                        <ChevronLeft size={15} strokeWidth={2.2} />
-                      </button>
-                    </div>
-                  )}
                 </article>
               );
             })()}
           </div>
 
-          {/* Option B: Single Grouped List Card for Remaining Relatives */}
+          {total > 1 && (
+            <div class="spotlight-dots-bar" role="tablist" aria-label="التبديل بين أشخاص اليوم">
+              {queue.items.map((item, i) => (
+                <button
+                  key={item.relative.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === safeIdx}
+                  aria-label={item.relative.name}
+                  class={`pager-dot ${i === safeIdx ? 'active' : ''}`}
+                  onClick={() => goToIndex(i, i > safeIdx ? 'next' : 'prev')}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Calm Grouped List (No loud repeated green pills!) */}
           {rest.length > 0 && (
             <div class="grouped-today-card motion-stagger" style={{ '--stagger': 2 } as Record<string, number>}>
               {rest.map(({ relative, warmth }, idx) => {
                 const av = getArabicAvatar(relative.name);
                 const isDone = completingId === relative.id;
-                const badgeLabel = warmth.tier === 'first' ? 'أول اطمئنان' : warmth.label;
+                const statusText = warmth.tier === 'first' ? 'أول اطمئنان' : formatRelativeTimeAr(warmth.elapsedDays);
+                const subLine = `${CIRCLE_MAP[relative.circle].label} • ${statusText}`;
                 return (
                   <div
                     key={relative.id}
@@ -336,14 +298,7 @@ export function TodayView({
                     </div>
                     <div class="today-row-main">
                       <span class="today-row-name">{relative.name}</span>
-                      <div class="today-row-meta">
-                        <span class="warmth-pill warmth-pill--xs" data-tier={warmth.tier}>
-                          {badgeLabel}
-                        </span>
-                        {warmth.elapsedDays !== null && (
-                          <span class="today-row-time tabular">{formatRelativeTimeAr(warmth.elapsedDays)}</span>
-                        )}
-                      </div>
+                      <span class="today-row-sub-plain tabular">{subLine}</span>
                     </div>
                     <div class="today-row-actions">
                       <button
