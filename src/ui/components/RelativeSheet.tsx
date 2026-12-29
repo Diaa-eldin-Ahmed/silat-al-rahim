@@ -29,6 +29,7 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
   const [cadenceDays, setCadenceDays] = useState(existing?.cadenceDays ?? 14);
   const [preferredWeekday, setPreferredWeekday] = useState<number | undefined>(existing?.preferredWeekday);
   const [nextContactDate, setNextContactDate] = useState(existing?.nextContactDate ?? '');
+  const [reminderTime, setReminderTime] = useState(existing?.reminderTime ?? '');
   const [phone, setPhone] = useState(existing?.phone ?? '');
   const [pinnedNote, setPinnedNote] = useState(existing?.pinnedNote ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -78,6 +79,7 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
           cadenceDays,
           preferredWeekday,
           nextContactDate: nextContactDate || undefined,
+          reminderTime: reminderTime || undefined,
           phone: phone.trim() || undefined,
           pinnedNote: pinnedNote.trim() || undefined,
           updatedAt: nowIso
@@ -90,6 +92,7 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
           cadenceDays,
           preferredWeekday,
           nextContactDate: nextContactDate || undefined,
+          reminderTime: reminderTime || undefined,
           phone: phone.trim() || undefined,
           pinnedNote: pinnedNote.trim() || undefined,
           notes: [],
@@ -221,6 +224,30 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
                   style={{ width: '38px', height: '38px' }}
                   onClick={() => setNextContactDate('')}
                   aria-label="مسح التاريخ"
+                >
+                  <X size={16} strokeWidth={2} />
+                </button>
+              )}
+            </div>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px' }}>
+            <span class="field-hint">وقت إشعار مخصّص لهذا الشخص (اتركه فارغاً لاستخدام وقت التطبيق العام)</span>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+              <input
+                class="input tabular"
+                type="time"
+                dir="ltr"
+                style={{ minHeight: '42px', fontSize: '0.88rem', flex: 1 }}
+                value={reminderTime}
+                onInput={(e) => setReminderTime((e.target as HTMLInputElement).value)}
+              />
+              {reminderTime && (
+                <button
+                  type="button"
+                  class="icon-btn"
+                  style={{ width: '38px', height: '38px' }}
+                  onClick={() => setReminderTime('')}
+                  aria-label="مسح الوقت"
                 >
                   <X size={16} strokeWidth={2} />
                 </button>

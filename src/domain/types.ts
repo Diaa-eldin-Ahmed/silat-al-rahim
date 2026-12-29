@@ -48,6 +48,7 @@ export interface Relative {
   cadenceDays: number;
   preferredWeekday?: number; // 0 (Sunday) .. 6 (Saturday)
   nextContactDate?: string;  // YYYY-MM-DD
+  reminderTime?: string;     // HH:MM optional per-relative daily/weekday reminder
   phone?: string;
   preferredChannel?: Channel;
   pinnedNote?: string;
@@ -81,6 +82,8 @@ export interface AppSettings {
   lastBackupAt: string | null;
   onboardingCompleted: boolean;
   messageTemplates?: MessageTemplate[];
+  reminderEnabled?: boolean;
+  reminderTime?: string; // HH:MM global daily reminder
 }
 
 export interface BackupEnvelope {
@@ -211,6 +214,8 @@ export function createDefaultSettings(): AppSettings {
     quietWeekUntil: null,
     lastBackupAt: null,
     onboardingCompleted: false,
-    messageTemplates: DEFAULT_MESSAGE_TEMPLATES.map((t) => ({ ...t }))
+    messageTemplates: DEFAULT_MESSAGE_TEMPLATES.map((t) => ({ ...t })),
+    reminderEnabled: false,
+    reminderTime: '20:00'
   };
 }

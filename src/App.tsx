@@ -35,6 +35,7 @@ import { RelativeSheet } from './ui/components/RelativeSheet';
 import { SettingsSheet } from './ui/components/SettingsSheet';
 import { TemplatesSheet } from './ui/components/TemplatesSheet';
 import { syncSystemBars } from './native/systemBars';
+import { syncScheduledReminders } from './native/reminders';
 
 type Tab = 'today' | 'family' | 'occasions';
 
@@ -132,6 +133,11 @@ export function App() {
       if (handle) void handle.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    void syncScheduledReminders(settings, relatives);
+  }, [loading, settings.reminderEnabled, settings.reminderTime, relatives]);
 
   const refreshData = async () => {
     const data = await loadAllData();

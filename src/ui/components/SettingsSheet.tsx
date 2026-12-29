@@ -11,11 +11,13 @@ import {
   HardDrive,
   Minus,
   Plus,
-  MessageSquareText
+  MessageSquareText,
+  Bell
 } from 'lucide-preact';
 import { createBackupEnvelope, parseAndValidateBackup } from '../../domain/backup';
 import { buildFridayRitualIcs } from '../../domain/links';
 import type { AppSettings, BackupEnvelope, CheckIn, Relative } from '../../domain/types';
+import { requestReminderPermission, sendTestReminder } from '../../native/reminders';
 
 interface SettingsSheetProps {
   settings: AppSettings;
@@ -202,6 +204,71 @@ export function SettingsSheet({
               <span class="toggle-knob" />
             </button>
           </div>
+        </section>
+
+        {/* Daily Reminders Card */}
+        <section class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-card-head" style={{ fontSize: '0.95rem' }}>
+                <Bell size={17} strokeWidth={1.9} />
+                <span>التذكيرات اليومية</span>
+              </span>
+              <span class="settings-row-desc">إشعار محلي يومي بدون إنترنت أو خوادم</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(settings.reminderEnabled)}
+              aria-label="تفعيل التذكيرات اليومية"
+              class={`toggle-switch ${settings.reminderEnabled ? 'on' : ''}`}
+              onClick={async () => {
+                const next = !settings.reminderEnabled;
+                if (next) {
+                  const granted = await requestReminderPermission();
+                  if (!granted) {
+                    setImportError('يرجى السماح بإرسال الإشعارات من إعدادات الهاتف أولاً.');
+                    return;
+                  }
+                  setImportError(null);
+                }
+                onUpdateSettings({
+                  ...settings,
+                  reminderEnabled: next,
+                  reminderTime: settings.reminderTime || '20:00'
+                });
+              }}
+            >
+              <span class="toggle-knob" />
+            </button>
+          </div>
+
+          <div class="settings-row" style={{ marginTop: '4px' }}>
+            <span class="settings-row-title">الوقت الموحّد للتطبيق</span>
+            <input
+              class="input tabular"
+              type="time"
+              dir="ltr"
+              style={{ width: '132px', minHeight: '40px', paddingInline: '10px', fontSize: '0.9rem' }}
+              value={settings.reminderTime || '20:00'}
+              onInput={(e) =>
+                onUpdateSettings({
+                  ...settings,
+                  reminderTime: (e.target as HTMLInputElement).value || '20:00'
+                })
+              }
+            />
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-outline btn-block"
+            style={{ minHeight: '40px', fontSize: '0.82rem' }}
+            onClick={() => void sendTestReminder()}
+          >
+            <Bell size={15} strokeWidth={2} />
+            <span>جرّب الإشعار الآن</span>
+          </button>
         </section>
 
         {/* Communication Messages Card */}
