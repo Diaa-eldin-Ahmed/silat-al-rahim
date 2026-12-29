@@ -10,6 +10,7 @@ interface ReminderItemPayload {
 }
 
 interface WiddRemindersPlugin {
+  checkPermission(): Promise<{ granted: boolean }>;
   requestPermission(): Promise<{ granted: boolean }>;
   scheduleAll(options: { items: ReminderItemPayload[] }): Promise<{ scheduled: number }>;
   sendTest(): Promise<void>;
@@ -30,6 +31,16 @@ function parseHourMinute(hhmm: string | undefined): { hour: number; minute: numb
 
 export function isNativeRemindersSupported(): boolean {
   return Capacitor.isNativePlatform();
+}
+
+export async function checkReminderPermission(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return true;
+  try {
+    const res = await WiddReminders.checkPermission();
+    return res.granted;
+  } catch {
+    return false;
+  }
 }
 
 export async function requestReminderPermission(): Promise<boolean> {

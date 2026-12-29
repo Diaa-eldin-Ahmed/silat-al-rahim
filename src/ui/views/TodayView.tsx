@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Check, MessageCircle, Lightbulb, Sparkles, Plus, Moon } from 'lucide-preact';
+import { Check, MessageCircle, Lightbulb, Sparkles, Plus, Moon, Bell, X } from 'lucide-preact';
 import { CIRCLE_MAP, type Channel, type Relative } from '../../domain/types';
 import { formatRelativeTimeAr, type TodayQueueResult } from '../../domain/queue';
 import type { HijriDateInfo } from '../../domain/hijri';
@@ -8,6 +8,9 @@ import { getArabicAvatar } from '../utils/avatar';
 interface TodayViewProps {
   queue: TodayQueueResult;
   hijri: HijriDateInfo;
+  showReminderBanner: boolean;
+  onEnableReminders: () => void;
+  onDismissReminderBanner: () => void;
   pendingReturn: { relative: Relative; channel: Channel } | null;
   onDismissReturn: () => void;
   onConfirmReturn: (relativeId: string, channel: Channel) => void;
@@ -20,6 +23,9 @@ interface TodayViewProps {
 export function TodayView({
   queue,
   hijri,
+  showReminderBanner,
+  onEnableReminders,
+  onDismissReminderBanner,
   pendingReturn,
   onDismissReturn,
   onConfirmReturn,
@@ -123,6 +129,38 @@ export function TodayView({
         <div class="soft-banner soft-banner--amber motion-stagger" style={{ '--stagger': 0 } as Record<string, number>}>
           <span>وضع «أسبوع مزدحم» مفعّل — نعرض الوالدين فقط</span>
           <Moon size={16} strokeWidth={1.85} />
+        </div>
+      )}
+
+      {showReminderBanner && (
+        <div
+          class="soft-banner motion-stagger"
+          style={{ '--stagger': 0, paddingBlock: '9px', paddingInline: '12px', gap: '8px' } as Record<string, string | number>}
+          role="status"
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0, fontSize: '0.82rem' }}>
+            <Bell size={16} strokeWidth={2} style={{ flexShrink: 0 }} />
+            <span>فعّل التذكير اليومي ليصلك إشعار هادئ وقت الاطمئنان</span>
+          </span>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+            <button
+              type="button"
+              class="btn btn-primary"
+              style={{ minHeight: '32px', paddingInline: '12px', fontSize: '0.78rem' }}
+              onClick={onEnableReminders}
+            >
+              تفعيل
+            </button>
+            <button
+              type="button"
+              class="icon-btn"
+              style={{ width: '28px', height: '28px', background: 'transparent' }}
+              onClick={onDismissReminderBanner}
+              aria-label="إخفاء"
+            >
+              <X size={14} strokeWidth={2.2} />
+            </button>
+          </div>
         </div>
       )}
 

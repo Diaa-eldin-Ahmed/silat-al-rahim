@@ -35,7 +35,12 @@ import { RelativeSheet } from './ui/components/RelativeSheet';
 import { SettingsSheet } from './ui/components/SettingsSheet';
 import { TemplatesSheet } from './ui/components/TemplatesSheet';
 import { syncSystemBars } from './native/systemBars';
-import { syncScheduledReminders } from './native/reminders';
+import {
+  checkReminderPermission,
+  isNativeRemindersSupported,
+  requestReminderPermission,
+  syncScheduledReminders
+} from './native/reminders';
 
 type Tab = 'today' | 'family' | 'occasions';
 
@@ -88,6 +93,8 @@ export function App() {
   const toastTimer = useRef<number | null>(null);
 
   const [pendingReturn, setPendingReturn] = useState<{ relative: Relative; channel: Channel } | null>(null);
+  const [notifGranted, setNotifGranted] = useState(true);
+  const [dismissedNotifBanner, setDismissedNotifBanner] = useState(false);
 
   const navStateRef = useRef({
     tab,
@@ -132,6 +139,16 @@ export function App() {
     return () => {
       if (handle) void handle.remove();
     };
+  }, []);
+
+  useEffect(() => {
+    if (!isNativeRemindersSupported()) return;
+    const refreshPerm = () => {
+      void checkReminderPermission().then((ok) => setNotifGranted(ok));
+    };
+    refreshPerm();
+    document.addEventListener('visibilitychange', refreshPerm);
+    return () => document.removeEventListener('visibilitychange', refreshPerm);
   }, []);
 
   useEffect(() => {
@@ -195,9 +212,38 @@ export function App() {
 
   const handleOnboardingComplete = async (initialRelatives: Relative[]) => {
     await addRelativesBulk(initialRelatives);
-    const nextSettings: AppSettings = { ...settings, onboardingCompleted: true, theme: 'light' };
+    let granted = false;
+    if (isNativeRemindersSupported()) {
+      granted = await requestReminderPermission();
+      setNotifGranted(granted);
+    }
+    const nextSettings: AppSettings = {
+      ...settings,
+      onboardingCompleted: true,
+      theme: 'light',
+      reminderEnabled: granted,
+      reminderTime: settings.reminderTime || '20:00'
+    };
     await saveSettings(nextSettings);
     await refreshData();
+  };
+
+  const handleEnableReminders = async () => {
+    const granted = await requestReminderPermission();
+    setNotifGranted(granted);
+    if (granted) {
+      const next: AppSettings = {
+        ...settings,
+        reminderEnabled: true,
+        reminderTime: settings.reminderTime || '20:00'
+      };
+      await saveSettings(next);
+      setSettings(next);
+      setDismissedNotifBanner(true);
+      showToast({ message: `تم تفعيل التذكير اليومي الساعة ${next.reminderTime}` });
+    } else {
+      showToast({ message: 'يرجى السماح بالإشعارات من إعدادات الهاتف' });
+    }
   };
 
   const handleQuickLog = async (relativeId: string, channel: Channel, occurredAt?: string) => {
@@ -323,6 +369,13 @@ export function App() {
           <TodayView
             queue={queue}
             hijri={hijri}
+            showReminderBanner={
+              isNativeRemindersSupported() &&
+              !dismissedNotifBanner &&
+              (!notifGranted || !settings.reminderEnabled)
+            }
+            onEnableReminders={() => void handleEnableReminders()}
+            onDismissReminderBanner={() => setDismissedNotifBanner(true)}
             pendingReturn={pendingReturn}
             onDismissReturn={() => {
               sessionStorage.removeItem(PENDING_RETURN_KEY);
