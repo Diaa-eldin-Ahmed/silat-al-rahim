@@ -5,6 +5,7 @@ import {
   CHANNEL_LABELS,
   CIRCLES,
   RELATION_PRESETS,
+  WEEKDAYS_AR,
   type CheckIn,
   type CircleId,
   type Relative,
@@ -26,6 +27,8 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
   const [relationTag, setRelationTag] = useState<RelationTag>(existing?.relationTag ?? 'aunt_m');
   const [circle, setCircle] = useState<CircleId>(existing?.circle ?? 'elders');
   const [cadenceDays, setCadenceDays] = useState(existing?.cadenceDays ?? 14);
+  const [preferredWeekday, setPreferredWeekday] = useState<number | undefined>(existing?.preferredWeekday);
+  const [nextContactDate, setNextContactDate] = useState(existing?.nextContactDate ?? '');
   const [phone, setPhone] = useState(existing?.phone ?? '');
   const [pinnedNote, setPinnedNote] = useState(existing?.pinnedNote ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -73,6 +76,8 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
           relationTag,
           circle,
           cadenceDays,
+          preferredWeekday,
+          nextContactDate: nextContactDate || undefined,
           phone: phone.trim() || undefined,
           pinnedNote: pinnedNote.trim() || undefined,
           updatedAt: nowIso
@@ -83,6 +88,8 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
           relationTag,
           circle,
           cadenceDays,
+          preferredWeekday,
+          nextContactDate: nextContactDate || undefined,
           phone: phone.trim() || undefined,
           pinnedNote: pinnedNote.trim() || undefined,
           notes: [],
@@ -159,7 +166,7 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
         </div>
 
         <div class="field">
-          <span class="field-label">وتيرة التواصل</span>
+          <span class="field-label">وتيرة التكرار</span>
           <div class="cadence-grid" role="radiogroup" aria-label="وتيرة التواصل">
             {CADENCE_OPTIONS.slice(0, 6).map((opt) => {
               const active = cadenceDays === opt.days;
@@ -176,6 +183,50 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
               );
             })}
           </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">يوم التواصل المفضّل (اختياري)</span>
+          <div class="filter-row" role="group" aria-label="يوم التواصل المفضّل">
+            {WEEKDAYS_AR.map((d) => {
+              const active = preferredWeekday === d.value;
+              return (
+                <button
+                  key={d.value}
+                  type="button"
+                  class={`chip ${active ? 'selected' : ''}`}
+                  style={{ minHeight: '34px', paddingInline: '11px', fontSize: '0.78rem' }}
+                  onClick={() => setPreferredWeekday(active ? undefined : d.value)}
+                >
+                  {d.short}
+                </button>
+              );
+            })}
+          </div>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '4px' }}>
+            <span class="field-hint">أو حدّد تاريخ تواصل قادم معيّن (يتكرر بعده تلقائياً حسب الوتيرة)</span>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+              <input
+                class="input tabular"
+                type="date"
+                dir="ltr"
+                style={{ minHeight: '42px', fontSize: '0.88rem', flex: 1 }}
+                value={nextContactDate}
+                onInput={(e) => setNextContactDate((e.target as HTMLInputElement).value)}
+              />
+              {nextContactDate && (
+                <button
+                  type="button"
+                  class="icon-btn"
+                  style={{ width: '38px', height: '38px' }}
+                  onClick={() => setNextContactDate('')}
+                  aria-label="مسح التاريخ"
+                >
+                  <X size={16} strokeWidth={2} />
+                </button>
+              )}
+            </div>
+          </label>
         </div>
 
         {!existing && (

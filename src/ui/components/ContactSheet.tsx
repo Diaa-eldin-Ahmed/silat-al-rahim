@@ -3,13 +3,16 @@ import { Phone, MessageCircle, Copy, Check, Share2, X, Lightbulb, Clock, Sparkle
 import { getGreetingsForRelative } from '../../domain/greetings';
 import { buildTelUrl, buildWhatsAppUrl } from '../../domain/links';
 import { formatRelativeTimeAr, daysBetween } from '../../domain/queue';
-import type { Channel, Relative } from '../../domain/types';
+import type { Channel, MessageTemplate, Relative } from '../../domain/types';
 import { getArabicAvatar } from '../utils/avatar';
+import { Pencil } from 'lucide-preact';
 
 interface ContactSheetProps {
   relative: Relative;
   defaultCountryCode: string;
+  customTemplates?: MessageTemplate[];
   onClose: () => void;
+  onOpenTemplates: () => void;
   onLaunchExternal: (relativeId: string, channel: Channel) => void;
   onQuickLog: (relativeId: string, channel: Channel, occurredAt?: string) => void;
   onEditPhone: (relative: Relative) => void;
@@ -18,12 +21,14 @@ interface ContactSheetProps {
 export function ContactSheet({
   relative,
   defaultCountryCode,
+  customTemplates,
   onClose,
+  onOpenTemplates,
   onLaunchExternal,
   onQuickLog,
   onEditPhone
 }: ContactSheetProps) {
-  const templates = getGreetingsForRelative(relative);
+  const templates = getGreetingsForRelative(relative, customTemplates);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [message, setMessage] = useState(templates[0]?.text ?? '');
   const [copied, setCopied] = useState(false);
@@ -109,6 +114,15 @@ export function ContactSheet({
             onInput={(e) => setMessage((e.target as HTMLTextAreaElement).value)}
             aria-label="نص الرسالة"
           />
+          <button
+            type="button"
+            class="btn-ghost"
+            style={{ alignSelf: 'flex-start', minHeight: '34px', paddingInline: '6px', fontSize: '0.78rem', color: 'var(--primary)' }}
+            onClick={onOpenTemplates}
+          >
+            <Pencil size={13} strokeWidth={2} />
+            <span>تعديل عناوين ونصوص الرسائل</span>
+          </button>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: telUrl ? '1fr 1fr' : '1fr', gap: '10px' }}>

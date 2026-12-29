@@ -34,12 +34,20 @@ export interface Occasion {
   recurring: boolean;
 }
 
+export interface MessageTemplate {
+  id: string;
+  title: string;
+  text: string;
+}
+
 export interface Relative {
   id: string;
   name: string;
   relationTag: RelationTag;
   circle: CircleId;
   cadenceDays: number;
+  preferredWeekday?: number; // 0 (Sunday) .. 6 (Saturday)
+  nextContactDate?: string;  // YYYY-MM-DD
   phone?: string;
   preferredChannel?: Channel;
   pinnedNote?: string;
@@ -72,6 +80,7 @@ export interface AppSettings {
   quietWeekUntil: string | null;
   lastBackupAt: string | null;
   onboardingCompleted: boolean;
+  messageTemplates?: MessageTemplate[];
 }
 
 export interface BackupEnvelope {
@@ -152,6 +161,44 @@ export const CADENCE_OPTIONS: readonly { days: number; label: string }[] = [
   { days: 90, label: 'كل 3 شهور' }
 ] as const;
 
+export const WEEKDAYS_AR: readonly { value: number; short: string; label: string }[] = [
+  { value: 6, short: 'سبت', label: 'السبت' },
+  { value: 0, short: 'أحد', label: 'الأحد' },
+  { value: 1, short: 'إثنين', label: 'الإثنين' },
+  { value: 2, short: 'ثلاثاء', label: 'الثلاثاء' },
+  { value: 3, short: 'أربعاء', label: 'الأربعاء' },
+  { value: 4, short: 'خميس', label: 'الخميس' },
+  { value: 5, short: 'جمعة', label: 'الجمعة' }
+] as const;
+
+export const DEFAULT_MESSAGE_TEMPLATES: readonly MessageTemplate[] = [
+  {
+    id: 'tpl-check',
+    title: 'تواصل واطمئنان',
+    text: 'السلام عليكم يا {الاسم}، يا رب تكون بألف خير وصحة. حبيت أطمن عليك وأسلم.'
+  },
+  {
+    id: 'tpl-birr',
+    title: 'برّ الوالدين',
+    text: 'السلام عليكم يا {الاسم}، طمني عليك أخبارك إيه النهارده؟ ربنا يبارك في صحتك وعمرك.'
+  },
+  {
+    id: 'tpl-kinship',
+    title: 'صلة رحم',
+    text: 'يا {الاسم}، عذراً على الانشغال، والله في البال دايماً. طمني عليك وعلى البيت.'
+  },
+  {
+    id: 'tpl-sick',
+    title: 'اطمئنان على مريض',
+    text: 'سلامتك يا {الاسم}، طهور إن شاء الله. ربنا يشفيك ويعافيك ويطمن قلوبنا عليك.'
+  },
+  {
+    id: 'tpl-friday',
+    title: 'جمعة مباركة',
+    text: 'جمعة مباركة يا {الاسم}، ربنا يرزقك الخير وراحة البال دايماً.'
+  }
+] as const;
+
 export function createDefaultSettings(): AppSettings {
   return {
     id: 'app',
@@ -160,9 +207,10 @@ export function createDefaultSettings(): AppSettings {
     ritualDay: 5,
     defaultCountryCode: '+20',
     hijriOffsetDays: 0,
-    theme: 'system',
+    theme: 'light',
     quietWeekUntil: null,
     lastBackupAt: null,
-    onboardingCompleted: false
+    onboardingCompleted: false,
+    messageTemplates: DEFAULT_MESSAGE_TEMPLATES.map((t) => ({ ...t }))
   };
 }

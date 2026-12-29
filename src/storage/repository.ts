@@ -101,9 +101,17 @@ export async function logCheckIn(params: {
   const nextMs = Date.parse(occurredAt);
   const newLastContactedAt = !existing.lastContactedAt || nextMs >= prevMs ? occurredAt : existing.lastContactedAt;
 
+  let nextContactDate = existing.nextContactDate;
+  if (existing.nextContactDate || typeof existing.preferredWeekday === 'number') {
+    const base = new Date(occurredAt);
+    base.setDate(base.getDate() + Math.max(1, existing.cadenceDays));
+    nextContactDate = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+  }
+
   const updatedRelative: Relative = {
     ...existing,
     lastContactedAt: newLastContactedAt,
+    nextContactDate,
     snoozedUntil: null,
     updatedAt: nowIso
   };

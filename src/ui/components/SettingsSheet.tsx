@@ -10,7 +10,8 @@ import {
   Clock,
   HardDrive,
   Minus,
-  Plus
+  Plus,
+  MessageSquareText
 } from 'lucide-preact';
 import { createBackupEnvelope, parseAndValidateBackup } from '../../domain/backup';
 import { buildFridayRitualIcs } from '../../domain/links';
@@ -21,6 +22,7 @@ interface SettingsSheetProps {
   relatives: Relative[];
   checkins: CheckIn[];
   onClose: () => void;
+  onOpenTemplates: () => void;
   onUpdateSettings: (next: AppSettings) => void;
   onImportBackup: (envelope: BackupEnvelope, mode: 'merge' | 'replace') => void;
 }
@@ -30,6 +32,7 @@ export function SettingsSheet({
   relatives,
   checkins,
   onClose,
+  onOpenTemplates,
   onUpdateSettings,
   onImportBackup
 }: SettingsSheetProps) {
@@ -197,6 +200,29 @@ export function SettingsSheet({
               onClick={toggleQuietWeek}
             >
               <span class="toggle-knob" />
+            </button>
+          </div>
+        </section>
+
+        {/* Communication Messages Card */}
+        <section class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-card-head" style={{ fontSize: '0.95rem' }}>
+                <MessageSquareText size={17} strokeWidth={1.9} />
+                <span>رسائل التواصل</span>
+              </span>
+              <span class="settings-row-desc">
+                تعديل وإضافة عناوين ونصوص الرسائل ({settings.messageTemplates?.length ?? 5})
+              </span>
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline"
+              style={{ minHeight: '38px', paddingInline: '14px', fontSize: '0.8rem' }}
+              onClick={onOpenTemplates}
+            >
+              إدارة
             </button>
           </div>
         </section>

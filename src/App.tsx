@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { CalendarDays, Users, CalendarHeart, Settings, Plus, X } from 'lucide-preact';
 import { getHijriDate } from './domain/hijri';
 import { buildTodayQueue } from './domain/queue';
 import {
+  DEFAULT_MESSAGE_TEMPLATES,
   createDefaultSettings,
   type AppSettings,
   type BackupEnvelope,
   type Channel,
   type CheckIn,
+  type MessageTemplate,
   type Relative
 } from './domain/types';
 import {
@@ -29,6 +33,7 @@ import { OccasionsView } from './ui/views/OccasionsView';
 import { ContactSheet } from './ui/components/ContactSheet';
 import { RelativeSheet } from './ui/components/RelativeSheet';
 import { SettingsSheet } from './ui/components/SettingsSheet';
+import { TemplatesSheet } from './ui/components/TemplatesSheet';
 
 type Tab = 'today' | 'family' | 'occasions';
 
@@ -73,12 +78,58 @@ export function App() {
   const [contactTarget, setContactTarget] = useState<Relative | null>(null);
   const [editTarget, setEditTarget] = useState<Relative | null | 'new'>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [noteTarget, setNoteTarget] = useState<{ id: string; name: string } | null>(null);
   const [noteText, setNoteText] = useState('');
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimer = useRef<number | null>(null);
 
   const [pendingReturn, setPendingReturn] = useState<{ relative: Relative; channel: Channel } | null>(null);
+
+  const navStateRef = useRef({
+    tab,
+    hasNote: false,
+    hasTemplates: false,
+    hasSettings: false,
+    hasEdit: false,
+    hasContact: false
+  });
+  navStateRef.current = {
+    tab,
+    hasNote: Boolean(noteTarget),
+    hasTemplates: showTemplates,
+    hasSettings: showSettings,
+    hasEdit: Boolean(editTarget),
+    hasContact: Boolean(contactTarget)
+  };
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    void CapApp.addListener('backButton', () => {
+      const s = navStateRef.current;
+      if (s.hasNote) {
+        setNoteTarget(null);
+      } else if (s.hasTemplates) {
+        setShowTemplates(false);
+      } else if (s.hasSettings) {
+        setShowSettings(false);
+      } else if (s.hasEdit) {
+        setEditTarget(null);
+      } else if (s.hasContact) {
+        setContactTarget(null);
+      } else if (s.tab !== 'today') {
+        setTab('today');
+      } else {
+        void CapApp.exitApp();
+      }
+    }).then((h) => {
+      handle = h;
+    });
+    return () => {
+      if (handle) void handle.remove();
+    };
+  }, []);
 
   const refreshData = async () => {
     const data = await loadAllData();
@@ -346,7 +397,9 @@ export function App() {
         <ContactSheet
           relative={contactTarget}
           defaultCountryCode={settings.defaultCountryCode}
+          customTemplates={settings.messageTemplates}
           onClose={() => setContactTarget(null)}
+          onOpenTemplates={() => setShowTemplates(true)}
           onLaunchExternal={handleLaunchExternal}
           onQuickLog={(id, ch, at) => void handleQuickLog(id, ch, at)}
           onEditPhone={(r) => {
@@ -372,8 +425,24 @@ export function App() {
           relatives={relatives}
           checkins={checkins}
           onClose={() => setShowSettings(false)}
+          onOpenTemplates={() => setShowTemplates(true)}
           onUpdateSettings={(next) => void handleUpdateSettings(next)}
           onImportBackup={(env, mode) => void handleImportBackup(env, mode)}
+        />
+      )}
+
+      {showTemplates && (
+        <TemplatesSheet
+          templates={
+            settings.messageTemplates && settings.messageTemplates.length > 0
+              ? settings.messageTemplates
+              : DEFAULT_MESSAGE_TEMPLATES.map((t) => ({ ...t }))
+          }
+          onClose={() => setShowTemplates(false)}
+          onSave={(next: MessageTemplate[]) => {
+            void handleUpdateSettings({ ...settings, messageTemplates: next });
+            showToast({ message: 'تم حفظ رسائل التواصل' });
+          }}
         />
       )}
 

@@ -135,6 +135,9 @@ export function buildTodayQueue(
   const active = relatives.filter((r) => r.status === 'active');
   const candidates: QueueItem[] = [];
 
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const todayWeekday = now.getDay();
+
   for (const relative of active) {
     if (isSnoozed(relative, now)) continue;
     if (quiet && relative.circle !== 'parents') continue;
@@ -142,13 +145,23 @@ export function buildTodayQueue(
     const warmth = computeWarmth(relative, now);
     const upcomingOccasion = findUpcomingGregorianOccasion(relative, now);
 
-    // Hide freshly contacted relatives unless they have an occasion within 7 days
-    if (warmth.tier === 'fresh' && !upcomingOccasion) continue;
+    // Respect explicit future scheduled date unless there is an upcoming occasion
+    const hasScheduledDate = Boolean(relative.nextContactDate);
+    const isScheduledDue = hasScheduledDate && relative.nextContactDate! <= todayIso;
+    const isScheduledFuture = hasScheduledDate && relative.nextContactDate! > todayIso;
+
+    if (isScheduledFuture && !upcomingOccasion) continue;
+
+    // Hide freshly contacted relatives unless explicitly due by date or occasion
+    if (warmth.tier === 'fresh' && !upcomingOccasion && !isScheduledDue) continue;
 
     const weight = CIRCLE_MAP[relative.circle].weight;
     const occasionBoost = upcomingOccasion ? 2.0 : 0;
+    const scheduledBoost = isScheduledDue ? 1.4 : 0;
+    const weekdayBoost =
+      typeof relative.preferredWeekday === 'number' && relative.preferredWeekday === todayWeekday ? 0.65 : 0;
     const baseRatio = warmth.tier === 'first' ? 1.0 : Math.min(warmth.driftRatio, 2.5);
-    const score = baseRatio * weight + occasionBoost;
+    const score = baseRatio * weight + occasionBoost + scheduledBoost + weekdayBoost;
 
     candidates.push({
       relative,
