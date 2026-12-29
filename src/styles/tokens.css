@@ -84,7 +84,7 @@
   --leading-tight: 1.3;
 
   /* Safe Areas */
-  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-top: max(env(safe-area-inset-top, 0px), 28px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --dock-space: 92px;
 }
