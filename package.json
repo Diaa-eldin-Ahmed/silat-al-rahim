@@ -1,0 +1,33 @@
+{
+  "name": "silat-al-rahim",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.2.0",
+    "@fontsource/readex-pro": "^5.2.5",
+    "idb": "^8.0.2",
+    "lucide-preact": "^0.487.0",
+    "preact": "^10.26.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0",
+    "@preact/preset-vite": "^2.10.1",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.2",
+    "vite-plugin-pwa": "^0.21.1",
+    "vitest": "^3.0.9"
+  }
+}

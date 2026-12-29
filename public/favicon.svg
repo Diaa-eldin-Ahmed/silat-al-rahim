@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="صلة الرحم">
+  <rect width="512" height="512" rx="116" fill="#2D5A47"/>
+  <g fill="none" stroke="#FDFCF9" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="196" cy="216" r="58"/>
+    <circle cx="316" cy="216" r="58"/>
+    <path d="M124 364c0-46 38-82 88-82h88c50 0 88 36 88 82" opacity="0.96"/>
+    <path d="M226 178a34 34 0 0 1 60 0" opacity="0.55"/>
+  </g>
+</svg>
