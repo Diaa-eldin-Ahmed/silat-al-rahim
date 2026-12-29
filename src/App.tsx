@@ -259,7 +259,7 @@ export function App() {
         )}
       </header>
 
-      <main>
+      <main key={tab} class="view-enter">
         {tab === 'today' && (
           <TodayView
             queue={queue}
