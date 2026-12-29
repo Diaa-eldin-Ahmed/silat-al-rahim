@@ -110,12 +110,12 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
   return (
     <main class="onboarding">
       <div class="onboarding-top">
-        <img src="./icons/logo.png" alt="صلة الرحم" class="onboarding-logo" />
+        <img src="./icons/logo.png" alt="ود" class="onboarding-logo" />
         <span class="field-hint">الخصوصية 100% على جهازك</span>
       </div>
 
       <div class="onboarding-intro">
-        <h1 class="onboarding-title">عائلتك في مكان واحد هادئ</h1>
+        <h1 class="onboarding-title">ود — عائلتك في مكان واحد هادئ</h1>
         <p class="onboarding-sub">اختر أقرب الناس إليك الآن، ويمكنك تعديل الإيقاع والملاحظات في أي وقت.</p>
       </div>
 

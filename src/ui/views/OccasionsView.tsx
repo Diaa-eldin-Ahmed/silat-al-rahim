@@ -31,6 +31,9 @@ export function OccasionsView({ hijri, relativeCount, onExportToast }: Occasions
           </span>
         </div>
         <p style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--ink)' }}>{hijri.formattedShort}</p>
+        <p class="tabular" style={{ fontSize: '0.875rem', color: 'var(--ink-muted)', marginTop: '-4px' }}>
+          {hijri.gregorianFormatted}
+        </p>
         <p class="field-hint">
           {hijri.seasonLabel ? hijri.seasonLabel : 'يمكنك ضبط تعديل الهلال (±1 يوم) من شاشة الإعدادات.'}
         </p>

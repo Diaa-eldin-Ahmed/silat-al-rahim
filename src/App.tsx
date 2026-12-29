@@ -47,7 +47,7 @@ function applyTheme(theme: AppSettings['theme']) {
     (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
   const meta = document.getElementById('meta-theme-color');
-  if (meta) meta.setAttribute('content', isDark ? '#121614' : '#F6F4EF');
+  if (meta) meta.setAttribute('content', isDark ? '#0B1117' : '#F3F7F6');
   try {
     localStorage.setItem('silat-theme', theme);
   } catch {
@@ -233,8 +233,15 @@ export function App() {
     <div class="app-shell">
       <header class={`app-header ${scrolled ? 'scrolled' : ''}`}>
         <div class="header-title-group">
-          <h1 class="header-title">{TAB_TITLES[tab]}</h1>
-          {tab === 'today' && <span class="header-date tabular">{hijri.formattedShort}</span>}
+          <h1 class="header-title">{tab === 'today' ? 'ود' : TAB_TITLES[tab]}</h1>
+          {tab === 'today' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+              <span class="header-date tabular">{hijri.formattedShort}</span>
+              <span class="tabular" style={{ fontSize: '0.75rem', color: 'var(--ink-soft)' }}>
+                {hijri.gregorianFormatted}
+              </span>
+            </div>
+          )}
         </div>
         {tab === 'family' ? (
           <button

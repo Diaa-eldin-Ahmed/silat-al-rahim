@@ -10,15 +10,15 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        name: 'مُنظّم صلة الرحم',
-        short_name: 'صلة الرحم',
+        name: 'ود — مُنظّم صلة الرحم',
+        short_name: 'ود',
         description: 'دفتر عائلي هادئ لصلة الرحم — يعمل محلياً دون حسابات أو إعلانات',
         lang: 'ar',
         dir: 'rtl',
         start_url: './',
         display: 'standalone',
-        background_color: '#F6F4EF',
-        theme_color: '#2D5A47',
+        background_color: '#F3F7F6',
+        theme_color: '#14534C',
         orientation: 'portrait',
         icons: [
           {

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">صلة الرحم</string>
-    <string name="title_activity_main">صلة الرحم</string>
+    <string name="app_name">ود</string>
+    <string name="title_activity_main">ود</string>
     <string name="package_name">app.silatalrahim.organizer</string>
     <string name="custom_url_scheme">app.silatalrahim.organizer</string>
 </resources>

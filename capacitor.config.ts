@@ -2,9 +2,9 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'app.silatalrahim.organizer',
-  appName: 'صلة الرحم',
+  appName: 'ود',
   webDir: 'dist',
-  backgroundColor: '#F6F4EF',
+  backgroundColor: '#F3F7F6',
   android: {
     allowMixedContent: false,
     captureInput: true,

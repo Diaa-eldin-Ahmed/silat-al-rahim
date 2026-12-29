@@ -5,6 +5,7 @@ export interface HijriDateInfo {
   monthName: string;
   weekdayName: string;
   formattedShort: string;
+  gregorianFormatted: string;
   seasonLabel: string | null;
 }
 
@@ -29,6 +30,12 @@ export function getHijriDate(now: Date = new Date(), offsetDays: -1 | 0 | 1 = 0)
   const weekdayName = new Intl.DateTimeFormat('ar-EG', {
     weekday: 'long'
   }).format(adjusted);
+
+  const gregorianFormatted = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(now);
 
   let day = 1;
   let month = 1;
@@ -66,6 +73,7 @@ export function getHijriDate(now: Date = new Date(), offsetDays: -1 | 0 | 1 = 0)
     monthName,
     weekdayName,
     formattedShort: `${weekdayName} • ${day} ${monthName}`,
+    gregorianFormatted,
     seasonLabel
   };
 }

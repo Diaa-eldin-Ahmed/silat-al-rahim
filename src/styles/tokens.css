@@ -1,70 +1,70 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces (Warm Stone-Ivory Palette) */
-  --bg: #f6f4ef;
+  /* Surfaces (SunanAlMawaqif Light Harmony) */
+  --bg: #f3f7f6;
   --surface: #ffffff;
-  --surface-subtle: #f1eee7;
+  --surface-subtle: #eaf2f0;
   --surface-dock: rgba(255, 255, 255, 0.94);
-  --surface-backdrop: rgba(24, 30, 27, 0.42);
+  --surface-backdrop: rgba(17, 34, 31, 0.44);
 
   /* Ink & Borders */
-  --ink: #1a211d;
-  --ink-muted: #5a635d;
-  --ink-soft: #7b827d;
-  --border: #e7e3d9;
-  --border-strong: #d4cfc3;
+  --ink: #11221f;
+  --ink-muted: #566b67;
+  --ink-soft: #7d918c;
+  --border: #dce6e3;
+  --border-strong: #c5d4d0;
 
-  /* Brand Accent (Deep Forest Green matching new Logo) */
-  --primary: #1f4a3c;
-  --primary-hover: #173a2f;
-  --primary-ink: #fdfcf9;
-  --primary-soft: #e6f0ec;
-  --primary-soft-ink: #1b4336;
-  --accent-gold: #c9a156;
+  /* Brand Accent (Deep Teal-Pine + Warm Gold) */
+  --primary: #14534c;
+  --primary-hover: #0e3d38;
+  --primary-ink: #ffffff;
+  --primary-soft: #d5ebe6;
+  --primary-soft-ink: #0c3b36;
+  --accent-gold: #c78928;
 
   /* Gentle Warmth States (Never Red for Relatives) */
-  --sage-bg: #e7f2ec;
-  --sage-fg: #225440;
-  --sage-seg: #5a9c80;
+  --sage-bg: #d5ebe6;
+  --sage-fg: #0c3b36;
+  --sage-seg: #1e6e68;
 
-  --soon-bg: #eef2e7;
-  --soon-fg: #4a5e3c;
-  --soon-seg: #849c6e;
+  --soon-bg: #e4f0ed;
+  --soon-fg: #2b5953;
+  --soon-seg: #4a968c;
 
-  --ready-bg: #faf1de;
+  --ready-bg: #f9efd9;
   --ready-fg: #8c5f18;
-  --ready-seg: #d4a147;
+  --ready-seg: #c78928;
 
-  --long-bg: #fceee1;
-  --long-fg: #9f5219;
-  --long-seg: #dc863e;
+  --long-bg: #f8e8d8;
+  --long-fg: #9a5219;
+  --long-seg: #d47b2e;
 
   /* Pastel Initial Avatars */
-  --av-sage-bg: #dfeee7;
-  --av-sage-fg: #1f4a3c;
+  --av-sage-bg: #d5ebe6;
+  --av-sage-fg: #0c3b36;
   --av-rose-bg: #f5e2e0;
   --av-rose-fg: #7b3d3a;
-  --av-amber-bg: #f6ead4;
-  --av-amber-fg: #7c541a;
-  --av-sky-bg: #dfe9f0;
-  --av-sky-fg: #2d5167;
-  --av-lilac-bg: #eae3f1;
-  --av-lilac-fg: #543f6d;
+  --av-amber-bg: #f6ebd4;
+  --av-amber-fg: #7a5214;
+  --av-sky-bg: #dcebf0;
+  --av-sky-fg: #1d4e5f;
+  --av-lilac-bg: #e7e2f2;
+  --av-lilac-fg: #4b3d6d;
 
   /* WhatsApp subtle tint */
-  --wa-bg: #e3f5ea;
-  --wa-fg: #1a6638;
+  --wa-bg: #ddf2e7;
+  --wa-fg: #145c34;
 
   /* Destructive (Data Deletion Only) */
-  --danger: #a4342c;
+  --danger: #b3261e;
   --danger-soft: #fbecea;
 
   /* Shadows */
-  --shadow-card: 0 2px 6px rgba(26, 33, 29, 0.03), 0 8px 24px rgba(26, 33, 29, 0.045);
-  --shadow-dock: 0 10px 30px rgba(26, 33, 29, 0.12), 0 1px 4px rgba(26, 33, 29, 0.06);
-  --shadow-sheet: 0 -8px 34px rgba(26, 33, 29, 0.16);
-  --shadow-toast: 0 10px 28px rgba(26, 33, 29, 0.22);
+  --shadow-card: 0 2px 6px rgba(17, 34, 31, 0.03), 0 8px 24px rgba(17, 34, 31, 0.045);
+  --shadow-dock: 0 10px 30px rgba(17, 34, 31, 0.12), 0 1px 4px rgba(17, 34, 31, 0.06);
+  --shadow-sheet: 0 -8px 34px rgba(17, 34, 31, 0.16);
+  --shadow-toast: 0 10px 28px rgba(17, 34, 31, 0.22);
 
   /* Radii */
   --radius-sm: 12px;
@@ -92,60 +92,65 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #121614;
-  --surface: #1b211e;
-  --surface-subtle: #232a26;
-  --surface-dock: rgba(27, 33, 30, 0.95);
-  --surface-backdrop: rgba(0, 0, 0, 0.64);
+  /* Surfaces (SunanAlMawaqif Dark Harmony) */
+  --bg: #0b1117;
+  --surface: #131c24;
+  --surface-subtle: #1a2630;
+  --surface-dock: rgba(19, 28, 36, 0.94);
+  --surface-backdrop: rgba(0, 0, 0, 0.68);
 
-  --ink: #eceae4;
-  --ink-muted: #a6afa9;
-  --ink-soft: #7f8983;
-  --border: #2a322d;
-  --border-strong: #39443d;
+  /* Ink & Borders */
+  --ink: #f1f5f3;
+  --ink-muted: #9fb0ba;
+  --ink-soft: #758894;
+  --border: #23313d;
+  --border-strong: #324454;
 
-  --primary: #6eb89b;
-  --primary-hover: #82c6ab;
-  --primary-ink: #0f2019;
-  --primary-soft: #20332b;
-  --primary-soft-ink: #a5dec6;
-  --accent-gold: #dfbe78;
+  /* Brand Accent (Luminous Mint-Emerald + Champagne Gold) */
+  --primary: #4ed49a;
+  --primary-hover: #64dfa9;
+  --primary-ink: #06291b;
+  --primary-soft: #143b2c;
+  --primary-soft-ink: #b8f2d6;
+  --accent-gold: #e7c078;
 
-  --sage-bg: #1d2e26;
-  --sage-fg: #98d3b8;
-  --sage-seg: #6eb89b;
+  /* Gentle Warmth States */
+  --sage-bg: #143b2c;
+  --sage-fg: #b8f2d6;
+  --sage-seg: #4ed49a;
 
-  --soon-bg: #232b21;
-  --soon-fg: #b9cba8;
-  --soon-seg: #8da97d;
+  --soon-bg: #16383b;
+  --soon-fg: #c2ecee;
+  --soon-seg: #72cfd4;
 
-  --ready-bg: #2e2618;
-  --ready-fg: #e6c278;
-  --ready-seg: #d4a44f;
+  --ready-bg: #28241c;
+  --ready-fg: #f5dfb2;
+  --ready-seg: #e7c078;
 
-  --long-bg: #332215;
-  --long-fg: #f0b174;
-  --long-seg: #dc8a42;
+  --long-bg: #2f2318;
+  --long-fg: #f2c08f;
+  --long-seg: #e59b52;
 
-  --av-sage-bg: #21362d;
-  --av-sage-fg: #9dd6bc;
-  --av-rose-bg: #352423;
-  --av-rose-fg: #e5a9a5;
-  --av-amber-bg: #332a1b;
-  --av-amber-fg: #e6c27d;
-  --av-sky-bg: #1f2e38;
-  --av-sky-fg: #9ec4de;
-  --av-lilac-bg: #2b2335;
-  --av-lilac-fg: #c9b4e3;
+  /* Pastel Initial Avatars */
+  --av-sage-bg: #143b2c;
+  --av-sage-fg: #b8f2d6;
+  --av-rose-bg: #352125;
+  --av-rose-fg: #f2b8b5;
+  --av-amber-bg: #28241c;
+  --av-amber-fg: #e7c078;
+  --av-sky-bg: #16383b;
+  --av-sky-fg: #9ce0e4;
+  --av-lilac-bg: #252236;
+  --av-lilac-fg: #cfc4f0;
 
-  --wa-bg: #1c3326;
-  --wa-fg: #80dba5;
+  --wa-bg: #143b2c;
+  --wa-fg: #8ce8bd;
 
-  --danger: #e5837c;
-  --danger-soft: #351f1e;
+  --danger: #f2b8b5;
+  --danger-soft: #3a1917;
 
-  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
-  --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.45);
-  --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.5);
-  --shadow-toast: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.32);
+  --shadow-dock: 0 12px 34px rgba(0, 0, 0, 0.5);
+  --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.55);
+  --shadow-toast: 0 10px 30px rgba(0, 0, 0, 0.52);
 }
