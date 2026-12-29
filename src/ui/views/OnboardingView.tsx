@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
-import { Check, UserPlus, Users } from 'lucide-preact';
+import { Check, Plus, X, Users, ArrowLeft, Contact } from 'lucide-preact';
 import { CIRCLES, RELATION_PRESETS, type CircleId, type Relative, type RelationTag } from '../../domain/types';
 import { createNewId } from '../../storage/repository';
+import { isContactPickerAvailable, pickContactsFromDevice } from '../../native/contactPicker';
 
 interface OnboardingViewProps {
   onComplete: (relatives: Relative[]) => void;
@@ -16,15 +17,13 @@ interface DraftItem {
   phone?: string;
 }
 
-const CONTACT_PICKER_SUPPORTED =
-  typeof navigator !== 'undefined' &&
-  'contacts' in navigator &&
-  typeof (navigator as unknown as { contacts?: { select?: unknown } }).contacts?.select === 'function';
-
 export function OnboardingView({ onComplete }: OnboardingViewProps) {
   const [selectedKeys, setSelectedKeys] = useState<string[]>(['mother', 'father']);
-  const [imported, setImported] = useState<DraftItem[]>([]);
+  const [customList, setCustomList] = useState<DraftItem[]>([]);
   const [customName, setCustomName] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const canPickContacts = isContactPickerAvailable();
 
   const togglePreset = (tag: RelationTag) => {
     setSelectedKeys((prev) =>
@@ -35,41 +34,39 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
   const handleAddCustom = () => {
     const trimmed = customName.trim();
     if (!trimmed) return;
-    setImported((prev) => [
+    setCustomList((prev) => [
       ...prev,
       {
         key: createNewId(),
         tag: 'other',
         label: trimmed,
-        circle: 'extended',
-        cadenceDays: 30
+        circle: 'elders',
+        cadenceDays: 14
       }
     ]);
     setCustomName('');
+    setFeedback(`تمت إضافة «${trimmed}»`);
+    setTimeout(() => setFeedback(null), 2200);
+  };
+
+  const handleRemoveCustom = (key: string) => {
+    setCustomList((prev) => prev.filter((item) => item.key !== key));
   };
 
   const handlePickContacts = async () => {
-    try {
-      const contactsApi = (navigator as unknown as {
-        contacts: { select: (props: string[], opts: { multiple: boolean }) => Promise<Array<{ name?: string[]; tel?: string[] }>> };
-      }).contacts;
-      const picked = await contactsApi.select(['name', 'tel'], { multiple: true });
-      const mapped: DraftItem[] = picked
-        .filter((c) => c.name && c.name[0])
-        .map((c) => ({
-          key: createNewId(),
-          tag: 'other',
-          label: c.name![0]!,
-          circle: 'elders',
-          cadenceDays: 14,
-          phone: c.tel?.[0]
-        }));
-      if (mapped.length > 0) {
-        setImported((prev) => [...prev, ...mapped]);
-      }
-    } catch {
-      // User canceled picker
-    }
+    const picked = await pickContactsFromDevice();
+    if (picked.length === 0) return;
+    const mapped: DraftItem[] = picked.map((c) => ({
+      key: createNewId(),
+      tag: 'other',
+      label: c.name,
+      circle: 'elders',
+      cadenceDays: 14,
+      phone: c.phone
+    }));
+    setCustomList((prev) => [...prev, ...mapped]);
+    setFeedback(`تم استيراد ${mapped.length === 1 ? `«${mapped[0]!.label}»` : `${mapped.length} أسماء`} بنجاح`);
+    setTimeout(() => setFeedback(null), 2600);
   };
 
   const handleStart = () => {
@@ -89,7 +86,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
       updatedAt: nowIso
     }));
 
-    const fromImported: Relative[] = imported.map((d) => ({
+    const fromCustom: Relative[] = customList.map((d) => ({
       id: createNewId(),
       name: d.label,
       relationTag: d.tag,
@@ -105,27 +102,33 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
       updatedAt: nowIso
     }));
 
-    onComplete([...fromPresets, ...fromImported]);
+    onComplete([...fromPresets, ...fromCustom]);
   };
 
-  const totalCount = selectedKeys.length + imported.length;
+  const totalCount = selectedKeys.length + customList.length;
 
   return (
     <main class="onboarding">
+      <div class="onboarding-top">
+        <img src="./icons/logo.png" alt="صلة الرحم" class="onboarding-logo" />
+        <span class="field-hint">الخصوصية 100% على جهازك</span>
+      </div>
+
       <div class="onboarding-intro">
-        <h1 class="onboarding-title">أهلاً بك في مُنظّم صلة الرحم</h1>
-        <p class="onboarding-sub">
-          اختر أقاربك الأقرب الآن — كل شيء يُحفظ على جهازك فقط، وتقدر تعدّل الأسماء والإيقاع لاحقاً بسهولة.
-        </p>
+        <h1 class="onboarding-title">عائلتك في مكان واحد هادئ</h1>
+        <p class="onboarding-sub">اختر أقرب الناس إليك الآن، ويمكنك تعديل الإيقاع والملاحظات في أي وقت.</p>
       </div>
 
       {CIRCLES.slice(0, 3).map((circle) => {
         const presets = RELATION_PRESETS.filter((p) => p.circle === circle.id && p.tag !== 'in_law');
         return (
-          <section key={circle.id} class="circle-section">
+          <section key={circle.id} class="group-card">
             <h2 class="circle-heading">
-              <span>{circle.label}</span>
-              <span class="field-hint">كل {circle.defaultCadenceDays} أيام</span>
+              <span class="circle-heading-muted">
+                <Users size={16} strokeWidth={1.85} style={{ color: 'var(--primary)' }} />
+                <span>{circle.label}</span>
+              </span>
+              <span class="field-hint tabular">كل {circle.defaultCadenceDays} أيام</span>
             </h2>
             <div class="chip-grid">
               {presets.map((p) => {
@@ -137,7 +140,7 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
                     class={`chip ${isSelected ? 'selected' : ''}`}
                     onClick={() => togglePreset(p.tag)}
                   >
-                    {isSelected && <Check size={15} strokeWidth={2.25} />}
+                    {isSelected ? <Check size={15} strokeWidth={2.3} /> : <Plus size={14} strokeWidth={2} />}
                     <span>{p.label}</span>
                   </button>
                 );
@@ -147,15 +150,20 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
         );
       })}
 
-      <section class="circle-section">
+      <section class="group-card">
         <h2 class="circle-heading">
-          <span>أضف اسماً مباشرة (اختياري)</span>
+          <span>أضف اسماً مباشرة</span>
+          {feedback && (
+            <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 600 }}>{feedback}</span>
+          )}
         </h2>
-        <div style={{ display: 'flex', gap: '8px' }}>
+
+        <div class="quick-add-bar">
           <input
-            class="input"
+            class="quick-add-input"
             type="text"
-            placeholder="مثال: خالتي منى"
+            enterKeyHint="done"
+            placeholder="اكتب اسم قريب (مثال: خالتي منى)"
             value={customName}
             onInput={(e) => setCustomName((e.target as HTMLInputElement).value)}
             onKeyDown={(e) => {
@@ -165,32 +173,47 @@ export function OnboardingView({ onComplete }: OnboardingViewProps) {
               }
             }}
           />
-          <button type="button" class="btn btn-secondary" onClick={handleAddCustom} aria-label="إضافة">
-            <UserPlus size={18} strokeWidth={1.75} />
+          <button
+            type="button"
+            class="quick-add-btn"
+            disabled={!customName.trim()}
+            onClick={handleAddCustom}
+            aria-label="إضافة الاسم"
+          >
+            <Plus size={20} strokeWidth={2.3} />
           </button>
         </div>
 
-        {imported.length > 0 && (
+        {customList.length > 0 && (
           <div class="chip-grid">
-            {imported.map((d) => (
-              <span key={d.key} class="chip selected" style={{ minHeight: '36px', fontSize: '0.8rem' }}>
-                {d.label}
+            {customList.map((d) => (
+              <span key={d.key} class="chip selected" style={{ minHeight: '36px', paddingInlineEnd: '8px' }}>
+                <span>{d.label}</span>
+                <button
+                  type="button"
+                  class="chip-remove"
+                  onClick={() => handleRemoveCustom(d.key)}
+                  aria-label={`إزالة ${d.label}`}
+                >
+                  <X size={13} strokeWidth={2.5} />
+                </button>
               </span>
             ))}
           </div>
         )}
 
-        {CONTACT_PICKER_SUPPORTED && (
-          <button type="button" class="btn btn-secondary btn-block" onClick={handlePickContacts}>
-            <Users size={18} strokeWidth={1.75} />
-            <span>اختيار سريع من جهات الاتصال</span>
+        {canPickContacts && (
+          <button type="button" class="btn btn-outline btn-block" onClick={() => void handlePickContacts()}>
+            <Contact size={18} strokeWidth={1.85} style={{ color: 'var(--primary)' }} />
+            <span>استيراد من جهات الاتصال</span>
           </button>
         )}
       </section>
 
       <div class="onboarding-footer">
         <button type="button" class="btn btn-primary btn-block" onClick={handleStart}>
-          {totalCount > 0 ? `ابدأ مع ${totalCount} من أهلك` : 'تخطّ والبدء الآن'}
+          <span>{totalCount > 0 ? `ابدأ مع ${totalCount} من أهلك` : 'ابدأ الآن'}</span>
+          <ArrowLeft size={18} strokeWidth={2.1} />
         </button>
       </div>
     </main>

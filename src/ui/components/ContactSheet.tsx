@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks';
-import { Phone, MessageCircle, Copy, Check, Share2, X, StickyNote, Clock } from 'lucide-preact';
+import { Phone, MessageCircle, Copy, Check, Share2, X, Lightbulb, Clock, Sparkles } from 'lucide-preact';
 import { getGreetingsForRelative } from '../../domain/greetings';
 import { buildTelUrl, buildWhatsAppUrl } from '../../domain/links';
 import { formatRelativeTimeAr, daysBetween } from '../../domain/queue';
 import type { Channel, Relative } from '../../domain/types';
+import { getArabicAvatar } from '../utils/avatar';
 
 interface ContactSheetProps {
   relative: Relative;
@@ -27,6 +28,7 @@ export function ContactSheet({
   const [message, setMessage] = useState(templates[0]?.text ?? '');
   const [copied, setCopied] = useState(false);
 
+  const av = getArabicAvatar(relative.name);
   const telUrl = relative.phone ? buildTelUrl(relative.phone, defaultCountryCode) : null;
   const waUrl = buildWhatsAppUrl(relative.phone, message, defaultCountryCode);
   const lastText = relative.lastContactedAt
@@ -44,7 +46,7 @@ export function ContactSheet({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Fallback ignored on restricted WebView
+      // ignore
     }
   };
 
@@ -54,7 +56,7 @@ export function ContactSheet({
         await navigator.share({ text: message });
         onLaunchExternal(relative.id, 'whatsapp');
       } catch {
-        // User canceled share
+        // canceled
       }
     }
   };
@@ -64,24 +66,29 @@ export function ContactSheet({
       <div class="sheet" onClick={(e) => e.stopPropagation()}>
         <div class="sheet-handle" />
         <div class="sheet-header">
-          <div>
-            <h2 class="sheet-title">تواصل مع {relative.name}</h2>
-            <p class="field-hint">آخر تواصل: {lastText}</p>
+          <div class="sheet-header-identity">
+            <div class="avatar avatar--sm" style={{ backgroundColor: av.bg, color: av.fg }}>
+              {av.letter}
+            </div>
+            <div>
+              <h2 class="sheet-title">تواصل مع {relative.name}</h2>
+              <p class="field-hint tabular">آخر تواصل: {lastText}</p>
+            </div>
           </div>
           <button type="button" class="icon-btn" onClick={onClose} aria-label="إغلاق">
-            <X size={20} strokeWidth={1.75} />
+            <X size={18} strokeWidth={2} />
           </button>
         </div>
 
         {relative.pinnedNote && (
-          <div class="whisper">
-            <StickyNote size={16} strokeWidth={1.75} />
+          <div class="whisper whisper--amber">
+            <Lightbulb size={16} strokeWidth={1.9} />
             <span>{relative.pinnedNote}</span>
           </div>
         )}
 
         <div class="field">
-          <span class="field-label">اختر رسالة دافئة (قابلة للتعديل)</span>
+          <span class="field-label">رسائل دافئة سريعة</span>
           <div class="chip-grid">
             {templates.map((tpl, idx) => (
               <button
@@ -91,7 +98,8 @@ export function ContactSheet({
                 style={{ minHeight: '36px', fontSize: '0.8rem', paddingInline: '12px' }}
                 onClick={() => handleSelectTemplate(idx)}
               >
-                {tpl.title}
+                {selectedIdx === idx && <Sparkles size={13} strokeWidth={2} />}
+                <span>{tpl.title}</span>
               </button>
             ))}
           </div>
@@ -105,12 +113,8 @@ export function ContactSheet({
 
         <div style={{ display: 'grid', gridTemplateColumns: telUrl ? '1fr 1fr' : '1fr', gap: '10px' }}>
           {telUrl && (
-            <a
-              href={telUrl}
-              class="btn btn-primary"
-              onClick={() => onLaunchExternal(relative.id, 'call')}
-            >
-              <Phone size={18} strokeWidth={1.75} />
+            <a href={telUrl} class="btn btn-primary" onClick={() => onLaunchExternal(relative.id, 'call')}>
+              <Phone size={18} strokeWidth={1.9} />
               <span>اتصال</span>
             </a>
           )}
@@ -118,10 +122,10 @@ export function ContactSheet({
             href={waUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class={`btn ${telUrl ? 'btn-secondary' : 'btn-primary'}`}
+            class="btn btn-wa"
             onClick={() => onLaunchExternal(relative.id, 'whatsapp')}
           >
-            <MessageCircle size={18} strokeWidth={1.75} />
+            <MessageCircle size={18} strokeWidth={1.9} />
             <span>{relative.phone ? 'واتساب' : 'فتح واتساب بالرسالة'}</span>
           </a>
         </div>
@@ -137,14 +141,14 @@ export function ContactSheet({
           </button>
         )}
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" class="btn btn-secondary" style={{ flex: 1 }} onClick={handleCopy}>
-            {copied ? <Check size={17} strokeWidth={1.75} /> : <Copy size={17} strokeWidth={1.75} />}
+        <div style={{ display: 'grid', gridTemplateColumns: typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? '1fr 1fr' : '1fr', gap: '8px' }}>
+          <button type="button" class="btn btn-outline" style={{ minHeight: '44px', fontSize: '0.875rem' }} onClick={handleCopy}>
+            {copied ? <Check size={16} strokeWidth={2.2} /> : <Copy size={16} strokeWidth={1.85} />}
             <span>{copied ? 'تم النسخ' : 'نسخ الرسالة'}</span>
           </button>
           {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
-            <button type="button" class="btn btn-secondary" style={{ flex: 1 }} onClick={handleShare}>
-              <Share2 size={17} strokeWidth={1.75} />
+            <button type="button" class="btn btn-outline" style={{ minHeight: '44px', fontSize: '0.875rem' }} onClick={handleShare}>
+              <Share2 size={16} strokeWidth={1.85} />
               <span>مشاركة</span>
             </button>
           )}
@@ -152,30 +156,30 @@ export function ContactSheet({
 
         <div class="divider" />
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
           <button
             type="button"
             class="btn btn-secondary"
-            style={{ flex: 1, fontSize: '0.875rem' }}
+            style={{ minHeight: '42px', fontSize: '0.82rem' }}
             onClick={() => {
               onQuickLog(relative.id, 'call');
               onClose();
             }}
           >
-            <Check size={16} strokeWidth={1.75} />
+            <Check size={15} strokeWidth={2.2} />
             <span>سجّل تواصل اليوم</span>
           </button>
           <button
             type="button"
             class="btn btn-secondary"
-            style={{ flex: 1, fontSize: '0.875rem' }}
+            style={{ minHeight: '42px', fontSize: '0.82rem' }}
             onClick={() => {
               const yesterday = new Date(Date.now() - 86_400_000).toISOString();
               onQuickLog(relative.id, 'call', yesterday);
               onClose();
             }}
           >
-            <Clock size={16} strokeWidth={1.75} />
+            <Clock size={15} strokeWidth={1.9} />
             <span>تواصلت أمس</span>
           </button>
         </div>

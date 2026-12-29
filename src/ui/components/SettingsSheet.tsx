@@ -1,5 +1,17 @@
 import { useRef, useState } from 'preact/hooks';
-import { X, Download, Upload, CalendarPlus, ShieldCheck, Moon } from 'lucide-preact';
+import {
+  X,
+  Download,
+  Upload,
+  CalendarPlus,
+  ShieldCheck,
+  Sun,
+  SlidersHorizontal,
+  Clock,
+  HardDrive,
+  Minus,
+  Plus
+} from 'lucide-preact';
 import { createBackupEnvelope, parseAndValidateBackup } from '../../domain/backup';
 import { buildFridayRitualIcs } from '../../domain/links';
 import type { AppSettings, BackupEnvelope, CheckIn, Relative } from '../../domain/types';
@@ -35,6 +47,11 @@ export function SettingsSheet({
   const toggleQuietWeek = () => {
     const nextUntil = isQuietWeek ? null : new Date(Date.now() + 7 * 86_400_000).toISOString();
     onUpdateSettings({ ...settings, quietWeekUntil: nextUntil });
+  };
+
+  const adjustBatchSize = (delta: number) => {
+    const next = Math.min(5, Math.max(2, settings.dailyBatchSize + delta));
+    onUpdateSettings({ ...settings, dailyBatchSize: next });
   };
 
   const handleExportJson = () => {
@@ -82,23 +99,23 @@ export function SettingsSheet({
     });
   };
 
-  const handleTheme = (theme: AppSettings['theme']) => {
-    onUpdateSettings({ ...settings, theme });
-  };
-
   return (
     <div class="sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="الإعدادات">
-      <div class="sheet" onClick={(e) => e.stopPropagation()}>
+      <div class="sheet" style={{ backgroundColor: 'var(--bg)' }} onClick={(e) => e.stopPropagation()}>
         <div class="sheet-handle" />
         <div class="sheet-header">
-          <h2 class="sheet-title">الإعدادات والخصوصية</h2>
+          <h2 class="sheet-title" style={{ fontSize: '1.35rem' }}>الإعدادات</h2>
           <button type="button" class="icon-btn" onClick={onClose} aria-label="إغلاق">
-            <X size={20} strokeWidth={1.75} />
+            <X size={18} strokeWidth={2} />
           </button>
         </div>
 
-        <div class="field">
-          <span class="field-label">المظهر</span>
+        {/* Appearance Card */}
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <Sun size={18} strokeWidth={1.9} />
+            <span>المظهر</span>
+          </div>
           <div class="segmented" role="group" aria-label="اختيار المظهر">
             {([
               ['system', 'تلقائي'],
@@ -109,80 +126,120 @@ export function SettingsSheet({
                 key={val}
                 type="button"
                 class={`seg-btn ${settings.theme === val ? 'active' : ''}`}
-                onClick={() => handleTheme(val)}
+                onClick={() => onUpdateSettings({ ...settings, theme: val })}
               >
                 {label}
               </button>
             ))}
           </div>
-        </div>
+        </section>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-          <label class="field">
-            <span class="field-label">عدد اقتراحات اليوم</span>
-            <select
-              class="select tabular"
-              value={settings.dailyBatchSize}
-              onChange={(e) =>
-                onUpdateSettings({ ...settings, dailyBatchSize: Number((e.target as HTMLSelectElement).value) })
-              }
-            >
-              {[2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>
-                  {n} أشخاص
-                </option>
+        {/* Rhythm Card */}
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <SlidersHorizontal size={18} strokeWidth={1.9} />
+            <span>الإيقاع</span>
+          </div>
+
+          <div class="settings-row">
+            <span class="settings-row-title">الاقتراحات اليومية</span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" onClick={() => adjustBatchSize(-1)} aria-label="تقليل">
+                <Minus size={16} strokeWidth={2.2} />
+              </button>
+              <span class="stepper-val tabular">{settings.dailyBatchSize} أشخاص</span>
+              <button type="button" class="stepper-btn" onClick={() => adjustBatchSize(1)} aria-label="زيادة">
+                <Plus size={16} strokeWidth={2.2} />
+              </button>
+            </div>
+          </div>
+
+          <div class="divider" />
+
+          <div class="settings-row">
+            <span class="settings-row-title">تعديل الهلال</span>
+            <div class="segmented" style={{ width: '176px' }}>
+              {([
+                [-1, '-1'],
+                [0, 'تلقائي'],
+                [1, '+1']
+              ] as const).map(([val, label]) => (
+                <button
+                  key={val}
+                  type="button"
+                  class={`seg-btn tabular ${settings.hijriOffsetDays === val ? 'active' : ''}`}
+                  style={{ minHeight: '34px', fontSize: '0.78rem' }}
+                  onClick={() => onUpdateSettings({ ...settings, hijriOffsetDays: val })}
+                >
+                  {label}
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          </div>
+        </section>
 
-          <label class="field">
-            <span class="field-label">تعديل الهلال الهجري</span>
-            <select
-              class="select"
-              value={settings.hijriOffsetDays}
-              onChange={(e) =>
-                onUpdateSettings({
-                  ...settings,
-                  hijriOffsetDays: Number((e.target as HTMLSelectElement).value) as -1 | 0 | 1
-                })
-              }
+        {/* Quiet Week Toggle Card */}
+        <section class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-card-head" style={{ fontSize: '0.95rem' }}>
+                <Clock size={17} strokeWidth={1.9} />
+                <span>وضع «أسبوع مزدحم»</span>
+              </span>
+              <span class="settings-row-desc">تقليل الاقتراحات لعرض الوالدين فقط مؤقتاً</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isQuietWeek}
+              aria-label="تفعيل وضع أسبوع مزدحم"
+              class={`toggle-switch ${isQuietWeek ? 'on' : ''}`}
+              onClick={toggleQuietWeek}
             >
-              <option value={-1}>-1 يوم</option>
-              <option value={0}>تلقائي</option>
-              <option value={1}>+1 يوم</option>
-            </select>
-          </label>
-        </div>
+              <span class="toggle-knob" />
+            </button>
+          </div>
+        </section>
 
-        <button
-          type="button"
-          class={`btn ${isQuietWeek ? 'btn-primary' : 'btn-secondary'} btn-block`}
-          onClick={toggleQuietWeek}
-        >
-          <Moon size={18} strokeWidth={1.75} />
-          <span>{isQuietWeek ? 'أسبوع مزدحم مفعّل (إيقاف التهدئة)' : 'تفعيل وضع «أسبوع مزدحم»'}</span>
-        </button>
+        {/* Friday Calendar Anchor Card */}
+        <section class="settings-card">
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <span class="settings-card-head" style={{ fontSize: '0.95rem' }}>
+                <CalendarPlus size={17} strokeWidth={1.9} />
+                <span>تذكير الجمعة للتقويم</span>
+              </span>
+              <span class="settings-row-desc">بدون إرسال أي أسماء إلى التقويم</span>
+            </div>
+            <button
+              type="button"
+              class="btn btn-outline"
+              style={{ minHeight: '38px', paddingInline: '14px', fontSize: '0.8rem' }}
+              onClick={handleExportFridayIcs}
+            >
+              إضافة
+            </button>
+          </div>
+        </section>
 
-        <div class="divider" />
-
-        <div class="field">
-          <span class="field-label">تذكير أسبوعي موثوق (بدون خادم)</span>
-          <button type="button" class="btn btn-secondary btn-block" onClick={handleExportFridayIcs}>
-            <CalendarPlus size={18} strokeWidth={1.75} />
-            <span>إضافة تذكير الجمعة لتقويم الهاتف (.ics)</span>
-          </button>
-          <span class="field-hint">لا تُرسل أي أسماء أو ملاحظات إلى التقويم — فقط تذكير محايد: «دقيقتان لصلة الرحم».</span>
-        </div>
-
-        <div class="field">
-          <span class="field-label">النسخ الاحتياطي المحلي (JSON)</span>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-            <button type="button" class="btn btn-secondary" onClick={handleExportJson}>
-              <Download size={17} strokeWidth={1.75} />
+        {/* Local Backup Card */}
+        <section class="settings-card">
+          <div class="settings-card-head">
+            <HardDrive size={18} strokeWidth={1.9} />
+            <span>النسخ الاحتياطي المحلي</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <button type="button" class="btn btn-primary" style={{ minHeight: '44px', fontSize: '0.875rem' }} onClick={handleExportJson}>
+              <Download size={16} strokeWidth={2} />
               <span>تصدير نسخة</span>
             </button>
-            <button type="button" class="btn btn-secondary" onClick={() => fileRef.current?.click()}>
-              <Upload size={17} strokeWidth={1.75} />
+            <button
+              type="button"
+              class="btn btn-outline"
+              style={{ minHeight: '44px', fontSize: '0.875rem' }}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload size={16} strokeWidth={2} />
               <span>استيراد نسخة</span>
             </button>
           </div>
@@ -201,41 +258,41 @@ export function SettingsSheet({
           {pendingBackup && (
             <div class="whisper" style={{ flexDirection: 'column', gap: '8px' }}>
               <span>
-                معاينة الملف: {pendingBackup.relativeCount} قريباً • {pendingBackup.checkinCount} تواصلاً
+                معاينة: {pendingBackup.relativeCount} قريباً • {pendingBackup.checkinCount} تواصلاً
               </span>
               <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
                 <button
                   type="button"
                   class="btn btn-primary"
-                  style={{ flex: 1, minHeight: '42px', fontSize: '0.875rem' }}
+                  style={{ flex: 1, minHeight: '40px', fontSize: '0.82rem' }}
                   onClick={() => {
                     onImportBackup(pendingBackup.envelope, 'merge');
                     setPendingBackup(null);
                     onClose();
                   }}
                 >
-                  دمج مع الحالي
+                  دمج
                 </button>
                 <button
                   type="button"
                   class="btn btn-danger"
-                  style={{ flex: 1, minHeight: '42px', fontSize: '0.875rem' }}
+                  style={{ flex: 1, minHeight: '40px', fontSize: '0.82rem' }}
                   onClick={() => {
                     onImportBackup(pendingBackup.envelope, 'replace');
                     setPendingBackup(null);
                     onClose();
                   }}
                 >
-                  استبدال كامل
+                  استبدال
                 </button>
               </div>
             </div>
           )}
-        </div>
+        </section>
 
-        <div class="whisper">
-          <ShieldCheck size={16} strokeWidth={1.75} />
-          <span>كل بياناتك محفوظة محلياً داخل هذا الهاتف فقط — بلا حسابات، بلا خوادم، بلا تتبّع.</span>
+        <div class="whisper" style={{ justifyContent: 'center', borderRadius: 'var(--radius-pill)' }}>
+          <ShieldCheck size={16} strokeWidth={1.9} />
+          <span>بياناتك محفوظة محلياً على جهازك فقط</span>
         </div>
       </div>
     </div>

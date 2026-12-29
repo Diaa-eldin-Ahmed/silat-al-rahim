@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { Home, Users, Settings, X } from 'lucide-preact';
+import { CalendarDays, Users, CalendarHeart, Settings, Plus, X } from 'lucide-preact';
 import { getHijriDate } from './domain/hijri';
 import { buildTodayQueue } from './domain/queue';
 import {
@@ -25,11 +25,12 @@ import { requestPersistentStorage } from './storage/db';
 import { OnboardingView } from './ui/views/OnboardingView';
 import { TodayView } from './ui/views/TodayView';
 import { FamilyView } from './ui/views/FamilyView';
+import { OccasionsView } from './ui/views/OccasionsView';
 import { ContactSheet } from './ui/components/ContactSheet';
 import { RelativeSheet } from './ui/components/RelativeSheet';
 import { SettingsSheet } from './ui/components/SettingsSheet';
 
-type Tab = 'today' | 'family';
+type Tab = 'today' | 'family' | 'occasions';
 
 interface ToastState {
   message: string;
@@ -46,7 +47,7 @@ function applyTheme(theme: AppSettings['theme']) {
     (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
   const meta = document.getElementById('meta-theme-color');
-  if (meta) meta.setAttribute('content', isDark ? '#151715' : '#F6F4EF');
+  if (meta) meta.setAttribute('content', isDark ? '#121614' : '#F6F4EF');
   try {
     localStorage.setItem('silat-theme', theme);
   } catch {
@@ -54,12 +55,18 @@ function applyTheme(theme: AppSettings['theme']) {
   }
 }
 
+const TAB_TITLES: Record<Tab, string> = {
+  today: 'اليوم',
+  family: 'العائلة',
+  occasions: 'المناسبات'
+};
+
 export function App() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('today');
   const [relatives, setRelatives] = useState<Relative[]>([]);
   const [checkins, setCheckins] = useState<CheckIn[]>([]);
-  const [settings, setSettings] = useState<AppSettings>(createDefaultSettings());
+  const [settings, setSettings] = useState<AppSettings>({ ...createDefaultSettings(), theme: 'light' });
   const [extraCount, setExtraCount] = useState(0);
   const [scrolled, setScrolled] = useState(false);
 
@@ -75,10 +82,12 @@ export function App() {
 
   const refreshData = async () => {
     const data = await loadAllData();
+    const resolvedTheme = data.settings.onboardingCompleted ? data.settings.theme : 'light';
+    const nextSettings = { ...data.settings, theme: resolvedTheme };
     setRelatives(data.relatives);
     setCheckins(data.checkins);
-    setSettings(data.settings);
-    applyTheme(data.settings.theme);
+    setSettings(nextSettings);
+    applyTheme(resolvedTheme);
   };
 
   useEffect(() => {
@@ -92,7 +101,6 @@ export function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Return-to-app confirmation after tapping Call/WhatsApp
   useEffect(() => {
     const checkPendingReturn = () => {
       if (document.visibilityState !== 'visible') return;
@@ -105,9 +113,7 @@ export function App() {
           return;
         }
         const rel = relatives.find((r) => r.id === parsed.relativeId);
-        if (rel) {
-          setPendingReturn({ relative: rel, channel: parsed.channel });
-        }
+        if (rel) setPendingReturn({ relative: rel, channel: parsed.channel });
       } catch {
         // ignore
       }
@@ -119,7 +125,7 @@ export function App() {
   const showToast = (next: ToastState) => {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     setToast(next);
-    toastTimer.current = window.setTimeout(() => setToast(null), 5500);
+    toastTimer.current = window.setTimeout(() => setToast(null), 5000);
   };
 
   const hijri = useMemo(() => getHijriDate(new Date(), settings.hijriOffsetDays), [settings.hijriOffsetDays]);
@@ -130,7 +136,7 @@ export function App() {
 
   const handleOnboardingComplete = async (initialRelatives: Relative[]) => {
     await addRelativesBulk(initialRelatives);
-    const nextSettings = { ...settings, onboardingCompleted: true };
+    const nextSettings: AppSettings = { ...settings, onboardingCompleted: true, theme: 'light' };
     await saveSettings(nextSettings);
     await refreshData();
   };
@@ -183,7 +189,7 @@ export function App() {
     await deleteRelative(relativeId);
     setRelatives((prev) => prev.filter((r) => r.id !== relativeId));
     setCheckins((prev) => prev.filter((c) => c.relativeId !== relativeId));
-    showToast({ message: 'تم حذف القريب من القائمة' });
+    showToast({ message: 'تم حذف القريب' });
   };
 
   const handleUpdateSettings = async (next: AppSettings) => {
@@ -195,7 +201,7 @@ export function App() {
   const handleImportBackup = async (envelope: BackupEnvelope, mode: 'merge' | 'replace') => {
     await importBackup(envelope, mode);
     await refreshData();
-    showToast({ message: mode === 'merge' ? 'تم دمج النسخة الاحتياطية بنجاح' : 'تمت استعادة النسخة الاحتياطية' });
+    showToast({ message: mode === 'merge' ? 'تم دمج النسخة الاحتياطية' : 'تمت استعادة النسخة الاحتياطية' });
   };
 
   const handleSaveQuickNote = async (e: Event) => {
@@ -213,7 +219,8 @@ export function App() {
   if (loading) {
     return (
       <div class="app-shell" style={{ justifyContent: 'center', alignItems: 'center' }}>
-        <p style={{ color: 'var(--ink-muted)', fontSize: '0.95rem' }}>جارٍ فتح دفتر العائلة...</p>
+        <img src="./icons/logo.png" alt="صلة الرحم" style={{ width: '56px', height: '56px', borderRadius: '16px', marginBottom: '12px' }} />
+        <p style={{ color: 'var(--ink-muted)', fontSize: '0.9rem' }}>جارٍ فتح دفتر العائلة...</p>
       </div>
     );
   }
@@ -226,18 +233,27 @@ export function App() {
     <div class="app-shell">
       <header class={`app-header ${scrolled ? 'scrolled' : ''}`}>
         <div class="header-title-group">
-          <h1 class="header-title">{tab === 'today' ? 'اليوم' : 'العائلة'}</h1>
-          <div class="header-date tabular">
-            <span>{hijri.formattedShort}</span>
-          </div>
+          <h1 class="header-title">{TAB_TITLES[tab]}</h1>
+          {tab === 'today' && <span class="header-date tabular">{hijri.formattedShort}</span>}
         </div>
-        <button type="button" class="icon-btn" onClick={() => setShowSettings(true)} aria-label="الإعدادات">
-          <Settings size={21} strokeWidth={1.75} />
-        </button>
+        {tab === 'family' ? (
+          <button
+            type="button"
+            class="header-action-btn header-action-btn--primary"
+            onClick={() => setEditTarget('new')}
+            aria-label="إضافة قريب"
+          >
+            <Plus size={22} strokeWidth={2.2} />
+          </button>
+        ) : (
+          <button type="button" class="header-action-btn" onClick={() => setShowSettings(true)} aria-label="الإعدادات">
+            <Settings size={20} strokeWidth={1.85} />
+          </button>
+        )}
       </header>
 
       <main>
-        {tab === 'today' ? (
+        {tab === 'today' && (
           <TodayView
             queue={queue}
             hijri={hijri}
@@ -252,35 +268,47 @@ export function App() {
             onShowMore={() => setExtraCount((c) => c + 1)}
             onAddRelative={() => setEditTarget('new')}
           />
-        ) : (
-          <FamilyView
-            relatives={relatives}
-            onAdd={() => setEditTarget('new')}
-            onSelect={(r) => setEditTarget(r)}
+        )}
+        {tab === 'family' && (
+          <FamilyView relatives={relatives} onSelect={(r) => setEditTarget(r)} />
+        )}
+        {tab === 'occasions' && (
+          <OccasionsView
+            hijri={hijri}
+            relativeCount={relatives.filter((r) => r.status === 'active').length}
+            onExportToast={(msg) => showToast({ message: msg })}
           />
         )}
       </main>
 
-      <nav class="bottom-nav" aria-label="التنقل الرئيسي">
-        <div class="bottom-nav-inner">
+      <div class="floating-dock-wrap">
+        <nav class="floating-dock" aria-label="التنقل الرئيسي">
           <button
             type="button"
-            class={`nav-tab ${tab === 'today' ? 'active' : ''}`}
+            class={`dock-tab ${tab === 'today' ? 'active' : ''}`}
             onClick={() => setTab('today')}
           >
-            <Home size={20} strokeWidth={tab === 'today' ? 2.1 : 1.75} />
+            <CalendarDays size={20} strokeWidth={tab === 'today' ? 2.2 : 1.75} />
             <span>اليوم</span>
           </button>
           <button
             type="button"
-            class={`nav-tab ${tab === 'family' ? 'active' : ''}`}
+            class={`dock-tab ${tab === 'family' ? 'active' : ''}`}
             onClick={() => setTab('family')}
           >
-            <Users size={20} strokeWidth={tab === 'family' ? 2.1 : 1.75} />
+            <Users size={20} strokeWidth={tab === 'family' ? 2.2 : 1.75} />
             <span>العائلة</span>
           </button>
-        </div>
-      </nav>
+          <button
+            type="button"
+            class={`dock-tab ${tab === 'occasions' ? 'active' : ''}`}
+            onClick={() => setTab('occasions')}
+          >
+            <CalendarHeart size={20} strokeWidth={tab === 'occasions' ? 2.2 : 1.75} />
+            <span>المناسبات</span>
+          </button>
+        </nav>
+      </div>
 
       {toast && (
         <div class="toast" role="status" aria-live="polite">
@@ -349,7 +377,7 @@ export function App() {
             <div class="sheet-header">
               <h2 class="sheet-title">ملاحظة سريعة لـ {noteTarget.name}</h2>
               <button type="button" class="icon-btn" onClick={() => setNoteTarget(null)} aria-label="إغلاق">
-                <X size={20} strokeWidth={1.75} />
+                <X size={18} strokeWidth={2} />
               </button>
             </div>
             <textarea

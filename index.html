@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -8,22 +8,18 @@
     />
     <meta name="theme-color" content="#F6F4EF" id="meta-theme-color" />
     <meta name="description" content="مُنظّم صلة الرحم — دفتر عائلي هادئ لصلة الرحم يعمل محلياً دون إنترنت" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <title>صلة الرحم</title>
     <script>
       (function () {
         try {
-          var t = localStorage.getItem('silat-theme') || 'system';
+          var t = localStorage.getItem('silat-theme') || 'light';
           var isDark =
             t === 'dark' ||
             (t === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (isDark) {
-            document.documentElement.setAttribute('data-theme', 'dark');
-            var m = document.getElementById('meta-theme-color');
-            if (m) m.setAttribute('content', '#151715');
-          } else {
-            document.documentElement.setAttribute('data-theme', 'light');
-          }
+          document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+          var m = document.getElementById('meta-theme-color');
+          if (m) m.setAttribute('content', isDark ? '#121614' : '#F6F4EF');
         } catch (e) {}
       })();
     </script>

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { X, Trash2, PauseCircle } from 'lucide-preact';
+import { X, Trash2, PauseCircle, Check, Contact } from 'lucide-preact';
 import {
   CADENCE_OPTIONS,
   CHANNEL_LABELS,
@@ -11,6 +11,7 @@ import {
   type RelationTag
 } from '../../domain/types';
 import { createNewId } from '../../storage/repository';
+import { isContactPickerAvailable, pickContactsFromDevice } from '../../native/contactPicker';
 
 interface RelativeSheetProps {
   existing: Relative | null;
@@ -29,6 +30,16 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
   const [pinnedNote, setPinnedNote] = useState(existing?.pinnedNote ?? '');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const canPickContacts = isContactPickerAvailable();
+
+  const handleCircleChange = (nextCircle: CircleId) => {
+    setCircle(nextCircle);
+    if (!existing) {
+      const c = CIRCLES.find((item) => item.id === nextCircle);
+      if (c) setCadenceDays(c.defaultCadenceDays);
+    }
+  };
+
   const handleRelationChange = (tag: RelationTag) => {
     setRelationTag(tag);
     if (!existing) {
@@ -36,8 +47,17 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
       if (preset) {
         setCircle(preset.circle);
         setCadenceDays(preset.cadenceDays);
+        if (!name.trim()) setName(preset.label);
       }
     }
+  };
+
+  const handlePickFromPhone = async () => {
+    const picked = await pickContactsFromDevice();
+    const first = picked[0];
+    if (!first) return;
+    setName(first.name);
+    if (first.phone) setPhone(first.phone);
   };
 
   const handleSubmit = (e: Event) => {
@@ -97,11 +117,18 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
       <form class="sheet" onSubmit={handleSubmit} onClick={(e) => e.stopPropagation()}>
         <div class="sheet-handle" />
         <div class="sheet-header">
-          <h2 class="sheet-title">{existing ? existing.name : 'إضافة قريب'}</h2>
+          <h2 class="sheet-title">{existing ? `تعديل: ${existing.name}` : 'إضافة قريب جديد'}</h2>
           <button type="button" class="icon-btn" onClick={onClose} aria-label="إغلاق">
-            <X size={20} strokeWidth={1.75} />
+            <X size={18} strokeWidth={2} />
           </button>
         </div>
+
+        {!existing && canPickContacts && (
+          <button type="button" class="btn btn-outline btn-block" onClick={() => void handlePickFromPhone()}>
+            <Contact size={18} strokeWidth={1.85} style={{ color: 'var(--primary)' }} />
+            <span>استيراد الاسم والرقم من جهات الاتصال</span>
+          </button>
+        )}
 
         <label class="field">
           <span class="field-label">الاسم أو اللقب المحبّب</span>
@@ -115,52 +142,60 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
           />
         </label>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-          <label class="field">
-            <span class="field-label">صلة القرابة</span>
-            <select
-              class="select"
-              value={relationTag}
-              onChange={(e) => handleRelationChange((e.target as HTMLSelectElement).value as RelationTag)}
-            >
-              {RELATION_PRESETS.map((p) => (
-                <option key={p.tag} value={p.tag}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label class="field">
-            <span class="field-label">الدائرة</span>
-            <select
-              class="select"
-              value={circle}
-              onChange={(e) => setCircle((e.target as HTMLSelectElement).value as CircleId)}
-            >
-              {CIRCLES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div class="field">
+          <span class="field-label">دائرة القرابة</span>
+          <div class="filter-row" role="radiogroup" aria-label="دائرة القرابة">
+            {CIRCLES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                class={`chip ${circle === c.id ? 'selected' : ''}`}
+                onClick={() => handleCircleChange(c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <label class="field">
-          <span class="field-label">إيقاع الاطمئنان الهادئ</span>
-          <select
-            class="select"
-            value={cadenceDays}
-            onChange={(e) => setCadenceDays(Number((e.target as HTMLSelectElement).value))}
-          >
-            {CADENCE_OPTIONS.map((opt) => (
-              <option key={opt.days} value={opt.days}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div class="field">
+          <span class="field-label">وتيرة التواصل</span>
+          <div class="cadence-grid" role="radiogroup" aria-label="وتيرة التواصل">
+            {CADENCE_OPTIONS.slice(0, 6).map((opt) => {
+              const active = cadenceDays === opt.days;
+              return (
+                <button
+                  key={opt.days}
+                  type="button"
+                  class={`cadence-pill ${active ? 'active' : ''}`}
+                  onClick={() => setCadenceDays(opt.days)}
+                >
+                  {active && <Check size={14} strokeWidth={2.5} />}
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {!existing && (
+          <div class="field">
+            <span class="field-label">صلة القرابة (لتخصيص نبرة التحية)</span>
+            <div class="filter-row">
+              {RELATION_PRESETS.slice(0, 10).map((p) => (
+                <button
+                  key={p.tag}
+                  type="button"
+                  class={`chip ${relationTag === p.tag ? 'chip--soft-selected' : ''}`}
+                  style={{ minHeight: '36px', fontSize: '0.8rem' }}
+                  onClick={() => handleRelationChange(p.tag)}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <label class="field">
           <span class="field-label">رقم الهاتف (اختياري)</span>
@@ -173,7 +208,7 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
             value={phone}
             onInput={(e) => setPhone((e.target as HTMLInputElement).value)}
           />
-          <span class="field-hint">يُحفظ محلياً على جهازك فقط. بدونه يمكنك استخدام واتساب بمنتقي الأسماء.</span>
+          <span class="field-hint">يُحفظ محلياً على جهازك فقط. بدونه يفتح واتساب بمنتقي الأسماء.</span>
         </label>
 
         <label class="field">
@@ -193,8 +228,8 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
 
         {existing && (
           <>
-            <button type="button" class="btn btn-secondary btn-block" onClick={handleSnoozeWeek}>
-              <PauseCircle size={17} strokeWidth={1.75} />
+            <button type="button" class="btn btn-outline btn-block" onClick={handleSnoozeWeek}>
+              <PauseCircle size={17} strokeWidth={1.85} />
               <span>تأجيل أسبوع بهدوء</span>
             </button>
 
@@ -223,7 +258,7 @@ export function RelativeSheet({ existing, checkins, onClose, onSave, onDelete }:
                 style={{ color: 'var(--danger)', alignSelf: 'center' }}
                 onClick={() => setConfirmDelete(true)}
               >
-                <Trash2 size={16} strokeWidth={1.75} />
+                <Trash2 size={16} strokeWidth={1.85} />
                 <span>حذف هذا القريب من القائمة</span>
               </button>
             ) : (

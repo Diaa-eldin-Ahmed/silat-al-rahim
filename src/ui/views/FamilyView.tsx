@@ -1,31 +1,36 @@
 import { useState } from 'preact/hooks';
-import { Search, Plus, ChevronLeft } from 'lucide-preact';
-import { CIRCLES, type Relative } from '../../domain/types';
+import { Search, ChevronLeft } from 'lucide-preact';
+import { CIRCLES, type CircleId, type Relative } from '../../domain/types';
 import { computeWarmth, formatRelativeTimeAr } from '../../domain/queue';
+import { getArabicAvatar } from '../utils/avatar';
 
 interface FamilyViewProps {
   relatives: Relative[];
-  onAdd: () => void;
   onSelect: (relative: Relative) => void;
 }
 
-export function FamilyView({ relatives, onAdd, onSelect }: FamilyViewProps) {
+export function FamilyView({ relatives, onSelect }: FamilyViewProps) {
   const [query, setQuery] = useState('');
+  const [activeCircle, setActiveCircle] = useState<CircleId | 'all'>('all');
   const normalized = query.trim().toLowerCase();
   const now = new Date();
 
-  const filtered = normalized
-    ? relatives.filter(
-        (r) =>
-          r.name.toLowerCase().includes(normalized) ||
-          (r.pinnedNote && r.pinnedNote.toLowerCase().includes(normalized))
-      )
-    : relatives;
+  const filtered = relatives.filter((r) => {
+    if (r.status === 'deceased') return false;
+    if (activeCircle !== 'all' && r.circle !== activeCircle) return false;
+    if (!normalized) return true;
+    return (
+      r.name.toLowerCase().includes(normalized) ||
+      (r.pinnedNote && r.pinnedNote.toLowerCase().includes(normalized))
+    );
+  });
+
+  const visibleCircles = activeCircle === 'all' ? CIRCLES : CIRCLES.filter((c) => c.id === activeCircle);
 
   return (
     <div class="page-content">
       <div class="search-bar">
-        <Search size={18} strokeWidth={1.75} />
+        <Search size={18} strokeWidth={1.85} />
         <input
           class="input search-input"
           type="search"
@@ -36,21 +41,36 @@ export function FamilyView({ relatives, onAdd, onSelect }: FamilyViewProps) {
         />
       </div>
 
-      <button type="button" class="btn btn-primary btn-block fab-add" onClick={onAdd}>
-        <Plus size={18} strokeWidth={2} />
-        <span>إضافة قريب</span>
-      </button>
+      <div class="filter-row" role="tablist" aria-label="تصفية حسب الدائرة">
+        <button
+          type="button"
+          class={`chip ${activeCircle === 'all' ? 'selected' : ''}`}
+          onClick={() => setActiveCircle('all')}
+        >
+          الكل
+        </button>
+        {CIRCLES.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            class={`chip ${activeCircle === c.id ? 'selected' : ''}`}
+            onClick={() => setActiveCircle(c.id)}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
 
       {filtered.length === 0 ? (
         <div class="peace-state">
           <p class="peace-body">
-            {normalized ? 'لا يوجد قريب مطابق لبحثك حالياً.' : 'قائمة العائلة فارغة بعد — ابدأ بإضافة أول اسم.'}
+            {normalized ? 'لا يوجد قريب مطابق لبحثك حالياً.' : 'لا توجد أسماء في هذه الدائرة بعد.'}
           </p>
         </div>
       ) : (
-        CIRCLES.map((circle) => {
+        visibleCircles.map((circle) => {
           const members = filtered
-            .filter((r) => r.circle === circle.id && r.status !== 'deceased')
+            .filter((r) => r.circle === circle.id)
             .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
           if (members.length === 0) return null;
 
@@ -58,21 +78,27 @@ export function FamilyView({ relatives, onAdd, onSelect }: FamilyViewProps) {
             <section key={circle.id} class="family-group">
               <h2 class="circle-heading">
                 <span>{circle.label}</span>
-                <span class="tabular field-hint">{members.length}</span>
+                <span class="count-badge tabular">{members.length}</span>
               </h2>
               <div class="family-list">
                 {members.map((r) => {
                   const warmth = computeWarmth(r, now);
+                  const av = getArabicAvatar(r.name);
                   return (
                     <button key={r.id} type="button" class="family-row" onClick={() => onSelect(r)}>
+                      <div class="avatar avatar--sm" style={{ backgroundColor: av.bg, color: av.fg }}>
+                        {av.letter}
+                      </div>
                       <div class="family-row-main">
                         <span class="family-row-name">{r.name}</span>
                         <span class="family-row-sub tabular">
-                          {formatRelativeTimeAr(warmth.elapsedDays)} • كل {r.cadenceDays} أيام
-                          {r.pinnedNote ? ` • ${r.pinnedNote}` : ''}
+                          <span class="warmth-dot" data-tier={warmth.tier} aria-hidden="true" />
+                          <span>
+                            {formatRelativeTimeAr(warmth.elapsedDays)} • كل {r.cadenceDays} أيام
+                          </span>
                         </span>
                       </div>
-                      <ChevronLeft size={18} strokeWidth={1.75} style={{ color: 'var(--ink-soft)', flexShrink: 0 }} />
+                      <ChevronLeft size={18} strokeWidth={1.85} style={{ color: 'var(--ink-soft)', flexShrink: 0 }} />
                     </button>
                   );
                 })}
